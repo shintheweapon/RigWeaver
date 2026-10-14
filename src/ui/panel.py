@@ -8,6 +8,8 @@ import bpy
 from bpy.app.translations import pgettext_iface as iface_
 from bpy.types import Panel
 
+from .. import prefs
+
 try:
     import numpy as _np
     _PANEL_NUMPY_OK = True
@@ -177,6 +179,35 @@ class VIEW3D_PT_rig_weaver(Panel):
                         "rig_weaver.discard_preview_mesh",
                         text=iface_("Discard Preview"), icon='X',
                     )
+
+        layout.separator()
+
+        # ── Connect to Child ───────────────────────────────────────────────
+        box = layout.box()
+        row = box.row()
+        row.prop(
+            props, "ui_expand_connect",
+            icon='TRIA_DOWN' if props.ui_expand_connect else 'TRIA_RIGHT',
+            icon_only=True, emboss=False,
+        )
+        row.label(text=iface_("Connect to Child"), icon='CON_FOLLOWPATH')
+
+        if props.ui_expand_connect:
+            if mode != 'EDIT':
+                box.label(text=iface_("Requires Edit Mode"), icon='INFO')
+                box.operator(
+                    "object.mode_set", text=iface_("Enter Edit Mode"),
+                    icon='EDITMODE_HLT',
+                ).mode = 'EDIT'
+            else:
+                # Set Connected is an add-on preference, so Blender remembers it
+                options = prefs.get(context)
+                if options is not None:
+                    box.prop(options, "connect_set_connected")
+                row = box.row()
+                row.scale_y = 1.3
+                row.operator("rig_weaver.connect_to_child",
+                             text=iface_("Connect to Child"), icon='CON_FOLLOWPATH')
 
 
 class VIEW3D_PT_rig_from_mesh(Panel):

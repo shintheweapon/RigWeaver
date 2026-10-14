@@ -355,6 +355,24 @@ _ZH_HANS: dict[tuple[str, str], str] = {
     ("*", "Copy the source mesh's deform bone weights to the active mesh, matched by "
           "group name. Other groups on the active mesh are kept."):
         "将源网格的形变骨骼权重按组名复制到当前激活网格，激活网格上的其他顶点组保持不变。",
+
+    # -----------------------------------------------------------------------
+    # Connect to Child
+    # -----------------------------------------------------------------------
+    ("*", "Connect to Child"):              "连接到子骨骼",
+    # Command name in menus and search (Blender looks it up under "Operator")
+    ("Operator", "Connect to Child"):       "连接到子骨骼",
+    ("*", "Set Connected"):                 "设为相连项",
+    ("*", "Requires Edit Mode"):            "需要编辑模式",
+    ("*", "Enter Edit Mode"):               "切换至编辑模式",
+
+    ("*", "Move each selected bone's tail onto the head of its only child, so the "
+          "child stays where it is. Bones with several children are skipped"):
+        "将每块选中骨骼的尾部移到其唯一子骨骼的头部，子骨骼位置保持不变。有多个子骨骼的骨骼将被跳过",
+
+    ("*", "After Connect to Child moves a bone's tail onto its child's head, "
+          "also tick the child's Connected option"):
+        "“连接到子骨骼”将骨骼尾部移到子骨骼头部后，同时勾选子骨骼的“相连项”",
 }
 
 translations_dict: dict[str, dict] = {

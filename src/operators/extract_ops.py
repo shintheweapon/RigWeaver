@@ -402,6 +402,12 @@ class RigWeaverProperties(PropertyGroup):
         default=True,
     )
 
+    # ── Connect to Child (Set Connected is an add-on preference, prefs.py) ──
+    ui_expand_connect: BoolProperty(
+        name="Connect to Child",
+        default=True,
+    )
+
 
 # ---------------------------------------------------------------------------
 # Helpers

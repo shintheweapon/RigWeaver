@@ -108,6 +108,17 @@ Result:
 
 - The active mesh receives the source's deform bone weights, matched by group name, from the source's rest shape. Other groups on the active mesh (e.g. a pin group) are kept.
 
+#### F. Connect to Child (Armature, Edit Mode)
+
+1. Select an armature and enter Edit Mode.
+2. Select the parent bones whose tails should meet their child's head.
+3. In `RigWeaver > Connect to Child`, set `Set Connected` (on by default; Blender remembers it between sessions).
+4. Click `Connect to Child`.
+
+Result:
+
+- Each selected bone with one child gets its tail moved onto that child's head; the child does not move. With `Set Connected`, the child is also marked Connected. Bones with several children, or whose child starts at their own head, are left alone and named in the report.
+
 ### 4. GIF Walkthrough Slots (docs/media)
 
 #### Proxy Preview -> Generate Cycle
@@ -133,6 +144,7 @@ Result:
 - `Generate Rig from Mesh`: active object must be Mesh in Object Mode.
 - `Vertex Group Select`: Mesh in Edit Mode or Weight Paint Mode.
 - `Transfer Weights`: active object must be Mesh in Object Mode; the source must be another mesh deformed by an armature.
+- `Connect to Child`: Armature in Edit Mode with selected bones.
 
 ### 6. NumPy/GPU Notes
 
@@ -150,8 +162,10 @@ Result:
 ├─ src/
 │  ├─ __init__.py
 │  ├─ blender_manifest.toml
+│  ├─ prefs.py
 │  ├─ translations.py
 │  ├─ operators/
+│  │  ├─ connect_bones_ops.py
 │  │  ├─ extract_ops.py
 │  │  ├─ mesh_gen_ops.py
 │  │  ├─ rig_from_mesh_ops.py
@@ -263,6 +277,17 @@ Result:
 
 - 当前激活网格按组名获得源网格的形变骨骼权重（取自源网格的静止形状）。激活网格上的其他顶点组（如固定组）保持不变。
 
+#### F. 连接到子骨骼（骨架对象，编辑模式）
+
+1. 选中骨架并进入编辑模式。
+2. 选中尾部要接到子骨骼头部的父骨骼。
+3. 在 `RigWeaver > 连接到子骨骼` 设置 `设为相连项`（默认开启；Blender 会在不同会话间记住此设置）。
+4. 点击 `连接到子骨骼`。
+
+结果：
+
+- 每块只有一个子骨骼的选中骨骼，其尾部移到该子骨骼的头部，子骨骼位置不变。开启 `设为相连项` 时，子骨骼同时标记为相连。有多个子骨骼、或子骨骼从其头部开始的骨骼保持不变，并在报告中列出。
+
 ### 4. GIF 演示
 
 将文件放入下列路径后，README 会自动显示。
@@ -290,6 +315,7 @@ Result:
 - `从网格生成绑定`：激活对象为网格，且在物体模式。
 - `顶点组选择`：网格对象，编辑模式或权重绘制模式。
 - `传递权重`：激活对象为网格，且在物体模式；源须是另一个由骨架变形的网格。
+- `连接到子骨骼`：骨架对象 + 编辑模式 + 已选骨骼。
 
 ### 6. NumPy/GPU 说明
 
@@ -307,8 +333,10 @@ Result:
 ├─ src/
 │  ├─ __init__.py
 │  ├─ blender_manifest.toml
+│  ├─ prefs.py
 │  ├─ translations.py
 │  ├─ operators/
+│  │  ├─ connect_bones_ops.py
 │  │  ├─ extract_ops.py
 │  │  ├─ mesh_gen_ops.py
 │  │  ├─ rig_from_mesh_ops.py
