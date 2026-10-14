@@ -1,17 +1,25 @@
-# Tests for the Simplified Chinese interface of Transfer Weights: every text it
-# shows has a translation in the context Blender looks it up in
+# Tests for the Simplified Chinese interface of Transfer Weights and Connect to
+# Child: every text they show has a translation in the context Blender looks it
+# up in
 
 import unittest
 
 import bpy
 
-# Texts the panel passes through iface_ (default context)
-PANEL_LABELS = ("Transfer Weights", "Requires Object Mode", "Enter Object Mode")
+from src import prefs
+
+# Texts the panels pass through iface_ (default context)
+PANEL_LABELS = (
+    "Transfer Weights", "Requires Object Mode", "Enter Object Mode",
+    "Connect to Child", "Requires Edit Mode", "Enter Edit Mode",
+)
+COMMANDS = ("transfer_weights", "connect_to_child")
 
 
 def missing_translations():
     """
-    List the Transfer Weights texts that stay English in Chinese.
+    List the Transfer Weights and Connect to Child texts that stay English in
+    Chinese.
 
     Option names and tooltips and their choices are looked up in the option's
     own context, the command label under 'Operator', the command tooltip and
@@ -29,9 +37,11 @@ def missing_translations():
         if text and translate(text) == text:
             missing.append(f"{kind}: {text}")
 
-    for prop in bpy.context.scene.rig_weaver_props.bl_rna.properties:
-        if not prop.identifier.startswith('transfer_'):
-            continue
+    scene_options = [p for p in bpy.context.scene.rig_weaver_props.bl_rna.properties
+                     if p.identifier.startswith('transfer_')]
+    preference_options = [p for p in prefs.RIG_WEAVER_preferences.bl_rna.properties
+                          if p.identifier.startswith('connect_')]
+    for prop in scene_options + preference_options:
         ctx = prop.translation_context
         check('option', prop.name, lambda t: tr.pgettext_iface(t, ctx))
         check('option tooltip', prop.description, lambda t: tr.pgettext_tip(t, ctx))
@@ -39,9 +49,10 @@ def missing_translations():
             for item in prop.enum_items:
                 check('choice', item.name, lambda t: tr.pgettext_iface(t, ctx))
                 check('choice tooltip', item.description, lambda t: tr.pgettext_tip(t, ctx))
-    rna = bpy.ops.rig_weaver.transfer_weights.get_rna_type()
-    check('command', rna.name, lambda t: tr.pgettext_iface(t, 'Operator'))
-    check('command tooltip', rna.description, tr.pgettext_tip)
+    for name in COMMANDS:
+        rna = getattr(bpy.ops.rig_weaver, name).get_rna_type()
+        check('command', rna.name, lambda t: tr.pgettext_iface(t, 'Operator'))
+        check('command tooltip', rna.description, tr.pgettext_tip)
     for label in PANEL_LABELS:
         check('panel', label, tr.pgettext_iface)
     return sorted(set(missing))
@@ -60,7 +71,7 @@ class ChineseTests(unittest.TestCase):
         view = bpy.context.preferences.view
         view.language, view.use_translate_interface, view.use_translate_tooltips = self.saved
 
-    def test_transfer_weights_texts_have_chinese(self):
+    def test_new_texts_have_chinese(self):
         self.assertEqual(missing_translations(), [])
 
 
