@@ -373,6 +373,26 @@ _ZH_HANS: dict[tuple[str, str], str] = {
     ("*", "After Connect to Child moves a bone's tail onto its child's head, "
           "also tick the child's Connected option"):
         "“连接到子骨骼”将骨骼尾部移到子骨骼头部后，同时勾选子骨骼的“相连项”",
+
+    # -----------------------------------------------------------------------
+    # Remove Empty Groups
+    # -----------------------------------------------------------------------
+    ("*", "Remove Empty Groups"):           "移除空顶点组",
+    # Command name in menus and search (Blender looks it up under "Operator")
+    ("Operator", "Remove Empty Groups"):    "移除空顶点组",
+    ("*", "Keep Locked Groups"):            "保留已锁定的组",
+    ("*", "Keep Groups Used by Modifiers"): "保留修改器使用的组",
+
+    ("*", "Delete the vertex groups of the selected meshes in which no vertex has a "
+          "weight above 0"):
+        "删除所选网格中没有任何顶点权重大于 0 的顶点组",
+
+    ("*", "Remove Empty Groups leaves locked vertex groups in place"):
+        "“移除空顶点组”保留已锁定的顶点组",
+
+    ("*", "Remove Empty Groups leaves groups that a modifier, cloth, soft body or "
+          "particle setting, shape key or Geometry Nodes attribute input names"):
+        "“移除空顶点组”保留被修改器、布料、软体或粒子设置、形态键或几何节点属性输入引用的组",
 }
 
 translations_dict: dict[str, dict] = {

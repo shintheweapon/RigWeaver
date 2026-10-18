@@ -16,7 +16,8 @@ RigWeaver helps you:
 ### 1. Requirements
 
 - Blender 4.5.0+
-- RigWeaver extension package (`distig_weaver-<version>.zip`)
+- RigWeaver extension package (`dist
+ig_weaver-<version>.zip`)
 - Optional: NumPy (needed for some AUTO/TREE features)
 - Optional: GPU support for viewport preview overlays
 
@@ -26,13 +27,15 @@ RigWeaver helps you:
    - Run `.uild.ps1` in the repo folder (PowerShell).
 2. Install in Blender:
    - `Edit > Preferences > Get Extensions`, menu at the top right, `Install from Disk`
-   - Select the built zip: `distig_weaver-<version>.zip`.
+   - Select the built zip: `dist
+ig_weaver-<version>.zip`.
    - Or drag and drop `rig_weaver-<version>.zip` into the viewport.
 3. Open `3D Viewport > Sidebar (N) > RigWeaver`.
 
 Build:
 
-- `build.ps1` runs Blender's extension build on `src` and writes `distig_weaver-<version>.zip`, then checks the zip's layout. Pass `-Blender "<path to blender.exe>"` when Blender is elsewhere.
+- `build.ps1` runs Blender's extension build on `src` and writes `dist
+ig_weaver-<version>.zip`, then checks the zip's layout. Pass `-Blender "<path to blender.exe>"` when Blender is elsewhere.
 
 ### 3. Main Workflows
 
@@ -108,6 +111,16 @@ Result:
 
 - The active mesh receives the source's deform bone weights, matched by group name, from the source's rest shape. Other groups on the active mesh (e.g. a pin group) are kept.
 
+Remove Empty Groups (in the same box):
+
+1. Select one or more meshes (Object Mode).
+2. Optional: `Keep Locked Groups` and `Keep Groups Used by Modifiers` (both on by default). The second keeps groups named by a modifier, a cloth, soft body or particle setting (e.g. a cloth pin group), a shape key, or a Geometry Nodes attribute input.
+3. Click `Remove Empty Groups`.
+
+Result:
+
+- Every vertex group of the selected meshes in which no vertex has a weight above 0 is deleted, apart from the kept ones. Groups with a weight above 0 anywhere stay.
+
 #### F. Connect to Child (Armature, Edit Mode)
 
 1. Select an armature and enter Edit Mode.
@@ -144,6 +157,7 @@ Result:
 - `Generate Rig from Mesh`: active object must be Mesh in Object Mode.
 - `Vertex Group Select`: Mesh in Edit Mode or Weight Paint Mode.
 - `Transfer Weights`: active object must be Mesh in Object Mode; the source must be another mesh deformed by an armature.
+- `Remove Empty Groups`: one or more selected meshes, in Object Mode.
 - `Connect to Child`: Armature in Edit Mode with selected bones.
 
 ### 6. NumPy/GPU Notes
@@ -185,7 +199,8 @@ Result:
 ### 1. 环境要求
 
 - Blender 4.5.0+
-- RigWeaver 扩展包（`distig_weaver-<version>.zip`）
+- RigWeaver 扩展包（`dist
+ig_weaver-<version>.zip`）
 - 可选：NumPy（部分 AUTO/TREE 功能需要）
 - 可选：GPU 预览叠加支持
 
@@ -195,13 +210,15 @@ Result:
    - 在仓库文件夹中运行 `.uild.ps1`（PowerShell）。
 2. 在 Blender 安装：
    - `编辑 > 偏好设置 > 获取扩展`，右上角菜单，`从磁盘安装`
-   - 选择生成的 zip：`distig_weaver-<version>.zip`。
+   - 选择生成的 zip：`dist
+ig_weaver-<version>.zip`。
    - 或者拖拽 `rig_weaver-<version>.zip` 到 Blender。
 3. 打开 `3D 视图 > 侧边栏(N) > RigWeaver`。
 
 构建：
 
-- `build.ps1` 对 `src` 运行 Blender 的扩展构建，生成 `distig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置时，用 `-Blender "<blender.exe 的路径>"` 指定。
+- `build.ps1` 对 `src` 运行 Blender 的扩展构建，生成 `dist
+ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置时，用 `-Blender "<blender.exe 的路径>"` 指定。
 
 ### 3. 核心流程
 

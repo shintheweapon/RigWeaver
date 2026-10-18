@@ -345,6 +345,12 @@ class VIEW3D_PT_weight_transfer(Panel):
         row.operator("rig_weaver.transfer_weights",
                      text=iface_("Transfer Weights"), icon='MOD_DATA_TRANSFER')
 
+        box.separator()
+        box.prop(props, "clean_keep_locked")
+        box.prop(props, "clean_keep_used")
+        box.operator("rig_weaver.remove_empty_groups",
+                     text=iface_("Remove Empty Groups"), icon='GROUP_VERTEX')
+
 
 class VIEW3D_PT_vg_select(Panel):
     """RigWeaver — Vertex Group Multi-Select (active mesh in Edit Mode)."""
