@@ -415,6 +415,45 @@ class RigWeaverProperties(PropertyGroup):
         default=True,
     )
 
+    # ── Distribute Weights (the panel passes these to the operator) ─────────
+    distribute_source: EnumProperty(
+        name="Source",
+        description="Where the selected bones take their weight from",
+        items=[
+            ('PARENT', "Parent Bones",
+             "Each selected bone takes weight from its nearest unselected parent bone"),
+            ('GROUP', "Group",
+             "All selected bones take weight from one vertex group"),
+        ],
+        default='PARENT',
+    )
+    distribute_group: StringProperty(
+        name="Source Group",
+        description="The vertex group the selected bones take weight from",
+    )
+    distribute_keep: FloatProperty(
+        name="Keep",
+        description="The share of its weight the source keeps at a bone",
+        default=0.3, min=0.0, max=1.0, subtype='FACTOR',
+    )
+    distribute_reach: FloatProperty(
+        name="Reach",
+        description=(
+            "How far each bone takes weight, as a multiple of its length. The "
+            "amount moved fades to nothing at that distance"
+        ),
+        default=1.5, min=0.01, soft_max=5.0,
+    )
+    distribute_selected_only: BoolProperty(
+        name="Selected Only",
+        description="Change only the selected vertices",
+        default=False,
+    )
+    ui_expand_distribute: BoolProperty(
+        name="Distribute Weights",
+        default=True,
+    )
+
     # ── Connect to Child (Set Connected is an add-on preference, prefs.py) ──
     ui_expand_connect: BoolProperty(
         name="Connect to Child",

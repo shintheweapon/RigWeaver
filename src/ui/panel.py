@@ -9,6 +9,7 @@ from bpy.app.translations import pgettext_iface as iface_
 from bpy.types import Panel
 
 from .. import prefs
+from ..operators import distribute_weights_ops
 
 try:
     import numpy as _np
@@ -320,9 +321,12 @@ class VIEW3D_PT_weight_transfer(Panel):
         )
         row.label(text=iface_("Transfer Weights"), icon='MOD_DATA_TRANSFER')
 
-        if not props.ui_expand_transfer:
-            return
+        if props.ui_expand_transfer:
+            self._draw_transfer(box, props, obj)
+        self._draw_distribute(layout.box(), props, obj)
 
+    @staticmethod
+    def _draw_transfer(box, props, obj):
         if obj.mode != 'OBJECT':
             box.label(text=iface_("Requires Object Mode"), icon='INFO')
             box.operator(
@@ -350,6 +354,47 @@ class VIEW3D_PT_weight_transfer(Panel):
         box.prop(props, "clean_keep_used")
         box.operator("rig_weaver.remove_empty_groups",
                      text=iface_("Remove Empty Groups"), icon='GROUP_VERTEX')
+
+    @staticmethod
+    def _draw_distribute(box, props, obj):
+        row = box.row()
+        row.prop(
+            props, "ui_expand_distribute",
+            icon='TRIA_DOWN' if props.ui_expand_distribute else 'TRIA_RIGHT',
+            icon_only=True, emboss=False,
+        )
+        row.label(text=iface_("Distribute Weights"), icon='BONE_DATA')
+
+        if not props.ui_expand_distribute:
+            return
+
+        if obj.mode not in ('OBJECT', 'WEIGHT_PAINT'):
+            box.label(text=iface_("Requires Object Mode or Weight Paint"), icon='INFO')
+            return
+
+        box.row().prop(props, "distribute_source", expand=True)
+        col = box.column()
+        col.use_property_split = True
+        col.use_property_decorate = False
+        if props.distribute_source == 'GROUP':
+            col.prop_search(props, "distribute_group", obj, "vertex_groups")
+        col.prop(props, "distribute_keep", slider=True)
+        col.prop(props, "distribute_reach")
+        box.prop(props, "distribute_selected_only")
+
+        armature = distribute_weights_ops.mesh_armature(obj)
+        bones = distribute_weights_ops.target_bones(armature)[0] if armature else []
+        box.label(text=iface_("Selected Bones") + f": {len(bones)}", icon='BONE_DATA')
+
+        row = box.row()
+        row.scale_y = 1.3
+        op = row.operator("rig_weaver.distribute_weights",
+                          text=iface_("Distribute Weights"), icon='BONE_DATA')
+        op.source = props.distribute_source
+        op.source_group = props.distribute_group
+        op.keep = props.distribute_keep
+        op.reach = props.distribute_reach
+        op.selected_only = props.distribute_selected_only
 
 
 class VIEW3D_PT_vg_select(Panel):

@@ -198,8 +198,21 @@ def distribute(mesh_obj: bpy.types.Object, armature: bpy.types.Object,
     }
 
 
-def _mesh_armature(obj: bpy.types.Object) -> bpy.types.Object | None:
-    """The mesh's first armature with a selected bone, else its first armature."""
+def mesh_armature(obj: bpy.types.Object) -> bpy.types.Object | None:
+    """
+    Find the armature whose selected bones Distribute Weights uses.
+
+    Parameters
+    ----------
+    obj : bpy.types.Object
+        A mesh object.
+
+    Returns
+    -------
+    bpy.types.Object or None
+        The first of the mesh's armatures with a selected bone, else its first
+        armature, or None when it has none.
+    """
     armatures = _source_armatures(obj)
     for armature in armatures:
         if any(bone.select for bone in armature.data.bones):
@@ -256,9 +269,21 @@ class RIG_WEAVER_OT_distribute_weights(Operator):
         obj = context.object
         return obj is not None and obj.type == 'MESH' and obj.mode in ('OBJECT', 'WEIGHT_PAINT')
 
+    def draw(self, context):
+        # Adjust Last Operation: the group picker only in Group mode, as in the panel
+        layout = self.layout
+        layout.use_property_split = True
+        layout.use_property_decorate = False
+        layout.prop(self, "source")
+        if self.source == 'GROUP' and context.object is not None:
+            layout.prop_search(self, "source_group", context.object, "vertex_groups")
+        layout.prop(self, "keep", slider=True)
+        layout.prop(self, "reach")
+        layout.prop(self, "selected_only")
+
     def execute(self, context):
         obj = context.object
-        armature = _mesh_armature(obj)
+        armature = mesh_armature(obj)
         if armature is None:
             self.report({'ERROR'}, "RigWeaver: The mesh has no armature.")
             return {'CANCELLED'}

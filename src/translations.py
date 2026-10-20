@@ -393,6 +393,48 @@ _ZH_HANS: dict[tuple[str, str], str] = {
     ("*", "Remove Empty Groups leaves groups that a modifier, cloth, soft body or "
           "particle setting, shape key or Geometry Nodes attribute input names"):
         "“移除空顶点组”保留被修改器、布料、软体或粒子设置、形态键或几何节点属性输入引用的组",
+
+    # -----------------------------------------------------------------------
+    # Distribute Weights
+    # -----------------------------------------------------------------------
+    ("*", "Distribute Weights"):            "分配权重",
+    # Command name in menus and search (Blender looks it up under "Operator")
+    ("Operator", "Distribute Weights"):     "分配权重",
+    ("*", "Parent Bones"):                  "父骨骼",
+    ("*", "Group"):                         "组",
+    ("*", "Source Group"):                  "源顶点组",
+    ("*", "Keep"):                          "保留",
+    ("*", "Reach"):                         "范围",
+    ("*", "Selected Only"):                 "仅选中",
+    ("*", "Selected Bones"):                "选中的骨骼",
+    ("*", "Requires Object Mode or Weight Paint"): "需要物体模式或权重绘制模式",
+
+    ("*", "Where the selected bones take their weight from"):
+        "选中骨骼的权重来源",
+
+    ("*", "Each selected bone takes weight from its nearest unselected parent bone"):
+        "每块选中骨骼从离它最近的未选中父骨骼获取权重",
+
+    ("*", "All selected bones take weight from one vertex group"):
+        "所有选中骨骼从同一个顶点组获取权重",
+
+    ("*", "The vertex group the selected bones take weight from"):
+        "选中骨骼获取权重的顶点组",
+
+    ("*", "The share of its weight the source keeps at a bone"):
+        "在骨骼处源保留的权重比例",
+
+    ("*", "How far each bone takes weight, as a multiple of its length. The "
+          "amount moved fades to nothing at that distance"):
+        "每块骨骼获取权重的距离，以骨骼长度的倍数表示。移动的权重在该距离处逐渐减为零",
+
+    ("*", "Change only the selected vertices"):
+        "只修改选中的顶点",
+
+    ("*", "Move weight from a source group onto the selected bones of the mesh's "
+          "armature, split by distance. The source keeps a share, and each vertex "
+          "keeps its total weight"):
+        "将源顶点组的权重按距离分配到网格骨架的选中骨骼上。源保留一部分权重，每个顶点的权重总和不变",
 }
 
 translations_dict: dict[str, dict] = {
