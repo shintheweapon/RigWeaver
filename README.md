@@ -67,6 +67,8 @@ Result:
 Result:
 
 - Generates low-poly proxy geometry for simulation or rig workflows.
+- The proxy follows the selected bones' rest pose, whatever pose the armature is in, so the Armature modifier deforms
+  it from the right shape.
 
 #### C. Generate Rig from Mesh (Mesh, Object Mode)
 
@@ -250,6 +252,7 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
 结果：
 
 - 生成用于模拟或绑定流程的低模简化网格。
+- 简化网格始终按所选骨骼的静止姿态生成，与骨架当前姿态无关，因此骨架修改器从正确的形状开始变形。
 
 #### C. 从网格生成绑定（网格对象，物体模式）
 

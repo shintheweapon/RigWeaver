@@ -133,6 +133,42 @@ class WorldSpaceTest(unittest.TestCase):
         self.assertGreater(moved, 0.05)
 
 
+class RestPoseTest(unittest.TestCase):
+    """The proxy mesh is built from the bones' rest pose, whatever the pose."""
+
+    def setUp(self):
+        new_scene()
+        self.arm_obj = armature_with_chains(
+            [(0.3, 0.0, 3), (0.6, 0.0, 3)], location=(1, 2, 0), rotation_z=math.radians(30))
+        posed = self.arm_obj.pose.bones["c0_1"]
+        posed.rotation_mode = 'XYZ'
+        posed.rotation_euler = (math.radians(60), 0.0, 0.0)
+        bpy.context.view_layer.update()
+        matrix = self.arm_obj.matrix_world
+        self.rest_segments = [
+            (matrix @ pb.bone.head_local, matrix @ pb.bone.tail_local)
+            for pb in self.arm_obj.pose.bones if pb.name != "root"]
+
+    def assert_on_rest_bones(self, obj, tolerance):
+        for v in obj.data.vertices:
+            distance = min(mesh_gen_ops._distance_to_segment(obj.matrix_world @ v.co, head, tail)
+                           for head, tail in self.rest_segments)
+            self.assertLess(distance, tolerance)
+
+    def test_ribbons_lie_on_rest_bones(self):
+        # Ribbon centres lie on the bones; each side is half a Ribbon Width away
+        obj = generate(mesh_mode='INDIVIDUAL', mesh_split_objects=False, mesh_ribbon_width=0.1,
+                       mesh_bone_subdivisions=2, mesh_auto_rig=False)
+        self.assert_on_rest_bones(obj, 0.05 + 1e-5)
+
+    def test_surface_stays_in_the_rest_plane(self):
+        # Both chains hang in the armature's local plane y = 0
+        obj = generate(mesh_mode='SURFACE', mesh_auto_rig=False)
+        to_local = self.arm_obj.matrix_world.inverted()
+        for v in obj.data.vertices:
+            self.assertAlmostEqual((to_local @ (obj.matrix_world @ v.co)).y, 0.0, places=5)
+
+
 def piece_count(obj):
     """
     Count the connected pieces of a mesh object.

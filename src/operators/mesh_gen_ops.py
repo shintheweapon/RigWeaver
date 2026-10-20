@@ -100,11 +100,12 @@ def _build_chains(selected: set) -> list[list]:
 
 def _world_chains(chains: list[list], matrix_world: Matrix) -> list[list]:
     """
-    Copy pose-bone chains into world space.
+    Copy pose-bone chains into world space, at the bones' rest positions.
 
-    Pose bone positions are in armature space; the generated mesh sits at the
+    Rest positions are in armature space; the generated mesh sits at the
     world origin, so every position the geometry code reads is moved into
-    world space here.
+    world space here. The rest pose is used whatever the current pose is, so
+    the proxy matches what the Armature modifier deforms from.
 
     Parameters
     ----------
@@ -117,7 +118,8 @@ def _world_chains(chains: list[list], matrix_world: Matrix) -> list[list]:
     -------
     list of list of types.SimpleNamespace
         The same chains, each bone with ``name``, ``parent``, ``head``,
-        ``tail`` (world positions) and ``x_axis`` (unit world direction).
+        ``tail`` (world rest positions) and ``x_axis`` (unit world direction
+        of the bone's rest X axis).
     """
     rotation = matrix_world.to_3x3()
     return [
@@ -125,9 +127,9 @@ def _world_chains(chains: list[list], matrix_world: Matrix) -> list[list]:
             SimpleNamespace(
                 name=pb.name,
                 parent=pb.parent,
-                head=matrix_world @ pb.head,
-                tail=matrix_world @ pb.tail,
-                x_axis=(rotation @ pb.x_axis).normalized(),
+                head=matrix_world @ pb.bone.head_local,
+                tail=matrix_world @ pb.bone.tail_local,
+                x_axis=(rotation @ pb.bone.matrix_local.col[0].xyz).normalized(),
             )
             for pb in chain
         ]
@@ -1579,8 +1581,8 @@ def _draw_envelope_circles() -> None:
     """
     SpaceView3D POST_VIEW callback.
 
-    Draws three orthogonal wire circles at each selected pose bone's head and
-    tail in world space.  Radius = bone_length × mesh_envelope_factor, matching
+    Draws three orthogonal wire circles at each selected pose bone's rest head
+    and tail in world space.  Radius = bone_length × mesh_envelope_factor, matching
     the weight calculation in _assign_bone_vertex_groups exactly.
     """
     if not _GPU_AVAILABLE:
@@ -1607,8 +1609,8 @@ def _draw_envelope_circles() -> None:
     for pb in obj.pose.bones:
         if not pb.bone.select:
             continue
-        head_w = matrix @ pb.head
-        tail_w = matrix @ pb.tail
+        head_w = matrix @ pb.bone.head_local
+        tail_w = matrix @ pb.bone.tail_local
         r = (tail_w - head_w).length * factor
         if r < 1e-6:
             continue
