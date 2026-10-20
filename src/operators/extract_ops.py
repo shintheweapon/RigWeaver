@@ -397,6 +397,19 @@ class RigWeaverProperties(PropertyGroup):
         ),
         default=True,
     )
+    clean_keep_locked: BoolProperty(
+        name="Keep Locked Groups",
+        description="Remove Empty Groups leaves locked vertex groups in place",
+        default=True,
+    )
+    clean_keep_used: BoolProperty(
+        name="Keep Groups Used by Modifiers",
+        description=(
+            "Remove Empty Groups leaves groups that a modifier, cloth, soft body or "
+            "particle setting, shape key or Geometry Nodes attribute input names"
+        ),
+        default=True,
+    )
     ui_expand_transfer: BoolProperty(
         name="Transfer Weights",
         default=True,

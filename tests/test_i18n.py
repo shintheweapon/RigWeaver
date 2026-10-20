@@ -12,8 +12,9 @@ from src import prefs
 PANEL_LABELS = (
     "Transfer Weights", "Requires Object Mode", "Enter Object Mode",
     "Connect to Child", "Requires Edit Mode", "Enter Edit Mode",
+    "Remove Empty Groups",
 )
-COMMANDS = ("transfer_weights", "connect_to_child")
+COMMANDS = ("transfer_weights", "connect_to_child", "remove_empty_groups")
 
 
 def missing_translations():
@@ -38,7 +39,7 @@ def missing_translations():
             missing.append(f"{kind}: {text}")
 
     scene_options = [p for p in bpy.context.scene.rig_weaver_props.bl_rna.properties
-                     if p.identifier.startswith('transfer_')]
+                     if p.identifier.startswith(('transfer_', 'clean_'))]
     preference_options = [p for p in prefs.RIG_WEAVER_preferences.bl_rna.properties
                           if p.identifier.startswith('connect_')]
     for prop in scene_options + preference_options:

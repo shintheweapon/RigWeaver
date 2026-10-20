@@ -1,4 +1,4 @@
-from . import extract_ops, mesh_gen_ops, rig_from_mesh_ops, vg_select_ops, weight_transfer_ops, connect_bones_ops
+from . import extract_ops, mesh_gen_ops, rig_from_mesh_ops, vg_select_ops, weight_transfer_ops, connect_bones_ops, vg_clean_ops
 
 
 def register():
@@ -8,9 +8,11 @@ def register():
     vg_select_ops.register()
     weight_transfer_ops.register()
     connect_bones_ops.register()
+    vg_clean_ops.register()
 
 
 def unregister():
+    vg_clean_ops.unregister()
     connect_bones_ops.unregister()
     weight_transfer_ops.unregister()
     vg_select_ops.unregister()

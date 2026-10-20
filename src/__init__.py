@@ -23,6 +23,7 @@ if "bpy" in locals():
     importlib.reload(operators.vg_select_ops)
     importlib.reload(operators.weight_transfer_ops)
     importlib.reload(operators.connect_bones_ops)
+    importlib.reload(operators.vg_clean_ops)
     importlib.reload(operators)
     importlib.reload(ui.panel)
     importlib.reload(ui)
