@@ -132,6 +132,24 @@ Result:
 
 - Each selected bone with one child gets its tail moved onto that child's head; the child does not move. With `Set Connected`, the child is also marked Connected. Bones with several children, or whose child starts at their own head, are left alone and named in the report.
 
+#### G. Distribute Weights (Mesh, Object Mode or Weight Paint)
+
+Moves weight from a source group onto new bones by position, e.g. a sleeve weighted to the forearm onto sleeve bones parented to the forearm.
+
+1. Make the mesh active. In Weight Paint mode, select the target bones on the armature with Ctrl+click (in Object Mode, the armature's own bone selection is used).
+2. In `RigWeaver > Distribute Weights`, set:
+   - `Source`: `Parent Bones` (each selected bone takes weight from its nearest unselected parent bone, so both sides work in one run) or `Group` (one vertex group for all selected bones)
+   - `Keep`: the share of its weight the source keeps at a bone (default 0.3)
+   - `Reach`: how far each bone takes weight, as a multiple of its length (default 1.5)
+   - optional `Selected Only`: change only the selected vertices (Weight Paint's vertex mask uses the same selection)
+3. Click `Distribute Weights`. `Adjust Last Operation` changes `Keep` and `Reach` afterwards.
+
+Result:
+
+- On each vertex with source weight within a bone's reach, the source keeps `Keep` of its weight at the bone, and the rest goes to the selected bones, more to the nearer bone. The amount moved fades to nothing at the edge of the reach. Distances use the mesh's own vertex positions and the bones' rest positions.
+- Each vertex keeps its total weight, and every other group stays as it is. Missing bone groups are created.
+- A locked source or target group stops the run with nothing changed.
+
 ### 4. GIF Walkthrough Slots (docs/media)
 
 #### Proxy Preview -> Generate Cycle
@@ -159,6 +177,7 @@ Result:
 - `Transfer Weights`: active object must be Mesh in Object Mode; the source must be another mesh deformed by an armature.
 - `Remove Empty Groups`: one or more selected meshes, in Object Mode.
 - `Connect to Child`: Armature in Edit Mode with selected bones.
+- `Distribute Weights`: active object must be Mesh in Object Mode or Weight Paint mode, deformed by an armature with selected deform bones.
 
 ### 6. NumPy/GPU Notes
 
@@ -180,6 +199,7 @@ Result:
 │  ├─ translations.py
 │  ├─ operators/
 │  │  ├─ connect_bones_ops.py
+│  │  ├─ distribute_weights_ops.py
 │  │  ├─ extract_ops.py
 │  │  ├─ mesh_gen_ops.py
 │  │  ├─ rig_from_mesh_ops.py
@@ -305,6 +325,24 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
 
 - 每块只有一个子骨骼的选中骨骼，其尾部移到该子骨骼的头部，子骨骼位置不变。开启 `设为相连项` 时，子骨骼同时标记为相连。有多个子骨骼、或子骨骼从其头部开始的骨骼保持不变，并在报告中列出。
 
+#### G. 分配权重（网格对象，物体模式或权重绘制模式）
+
+按位置将源顶点组的权重移到新骨骼上，例如把权重在前臂上的袖子分给以前臂为父级的袖子骨骼。
+
+1. 激活网格。在权重绘制模式下，按 Ctrl+点击 选中骨架上的目标骨骼（物体模式下使用骨架自身的骨骼选择）。
+2. 在 `RigWeaver > 分配权重` 设置：
+   - `源`：`父骨骼`（每块选中骨骼从离它最近的未选中父骨骼获取权重，左右两侧可一次完成）或 `群组`（所有选中骨骼共用一个顶点组）
+   - `维持`：在骨骼处源保留的权重比例（默认 0.3）
+   - `范围`：每块骨骼获取权重的距离，以骨骼长度的倍数表示（默认 1.5）
+   - 可选 `仅选中`：只修改选中的顶点（权重绘制的顶点遮罩使用同一选择）
+3. 点击 `分配权重`。之后可在 `调整上一步操作` 中修改 `维持` 和 `范围`。
+
+结果：
+
+- 在骨骼范围内有源权重的每个顶点上，源在骨骼处保留 `维持` 比例的权重，其余分给选中的骨骼，离得越近分得越多。移动的权重在范围边缘逐渐减为零。距离使用网格自身的顶点位置和骨骼的静止位置。
+- 每个顶点的权重总和不变，其他顶点组保持不变。缺少的骨骼顶点组会自动创建。
+- 源或目标顶点组已锁定时不做任何修改并报错。
+
 ### 4. GIF 演示
 
 将文件放入下列路径后，README 会自动显示。
@@ -333,6 +371,7 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
 - `顶点组选择`：网格对象，编辑模式或权重绘制模式。
 - `传递权重`：激活对象为网格，且在物体模式；源须是另一个由骨架变形的网格。
 - `连接到子骨骼`：骨架对象 + 编辑模式 + 已选骨骼。
+- `分配权重`：激活对象为网格，在物体模式或权重绘制模式，由骨架变形且骨架有已选的形变骨骼。
 
 ### 6. NumPy/GPU 说明
 
@@ -354,6 +393,7 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
 │  ├─ translations.py
 │  ├─ operators/
 │  │  ├─ connect_bones_ops.py
+│  │  ├─ distribute_weights_ops.py
 │  │  ├─ extract_ops.py
 │  │  ├─ mesh_gen_ops.py
 │  │  ├─ rig_from_mesh_ops.py
