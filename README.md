@@ -81,7 +81,7 @@ Result:
    - `Up Axis` (`AUTO` takes the mesh's main axis closest to vertical, so a short wide skirt still points up;
      requires NumPy)
    - optional weights/parent options
-3. Click `Preview Rig`.
+3. Click `Preview Rig`. While it is on, the preview follows whichever mesh is active.
 4. Click `Generate Rig` or `Update Rig`.
 
 Result:
@@ -265,7 +265,7 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
    - `每链骨骼数`
    - `上方朝向轴`（自动模式取网格最接近竖直方向的主轴，短而宽的裙子也能正确朝上；需要 NumPy）
    - 自动权重/父子关系
-3. 点击 `预览绑定`。
+3. 点击 `预览绑定`。预览开启时，会跟随当前活动网格更新。
 4. 点击 `生成绑定` 或 `更新绑定`。
 
 结果：

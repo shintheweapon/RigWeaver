@@ -230,13 +230,15 @@ def _compute_rig_bone_positions(
 _rig_preview_handle = None   # SpaceView3D draw handler
 _rig_preview_lines: list[tuple] = []   # flat (head_xyz, tail_xyz) pairs
 _rig_preview_tris:  list[tuple] = []   # arrowhead triangle verts (6 per bone)
+_rig_preview_object = 0   # as_pointer() of the object the cache was made for
 
 
 def _update_rig_preview_cache(context) -> None:
     """Recompute bone line pairs, arrowhead triangles, and tag VIEW_3D areas."""
-    global _rig_preview_lines, _rig_preview_tris
+    global _rig_preview_lines, _rig_preview_tris, _rig_preview_object
     obj = context.object
     props = context.scene.rig_weaver_props
+    _rig_preview_object = obj.as_pointer() if obj is not None else 0
 
     if obj is None or obj.type != 'MESH':
         _rig_preview_lines = []
@@ -278,9 +280,50 @@ def _update_rig_preview_cache(context) -> None:
             _rig_preview_lines = lines
             _rig_preview_tris  = tris
 
-    for area in context.screen.areas:
-        if area.type == 'VIEW_3D':
-            area.tag_redraw()
+    # No screen in background mode
+    if context.screen is not None:
+        for area in context.screen.areas:
+            if area.type == 'VIEW_3D':
+                area.tag_redraw()
+
+
+def _on_depsgraph_rig_preview(scene, depsgraph) -> None:
+    """
+    Make the rig preview follow the active mesh.
+
+    A ``depsgraph_update_post`` handler, added while the preview is on. It
+    recomputes the preview only when the active object is not the one the
+    preview was made for; recomputing changes no data, so it causes no
+    further updates.
+
+    Parameters
+    ----------
+    scene : bpy.types.Scene
+        The updated scene (unused).
+    depsgraph : bpy.types.Depsgraph
+        The updated dependency graph (unused).
+    """
+    if _rig_preview_handle is None:
+        return
+    obj = bpy.context.object
+    if (obj.as_pointer() if obj is not None else 0) != _rig_preview_object:
+        _update_rig_preview_cache(bpy.context)
+
+
+def _follow_active_mesh(enable: bool) -> None:
+    """
+    Add or remove the handler that makes the rig preview follow the active mesh.
+
+    Parameters
+    ----------
+    enable : bool
+        True to add the handler (once), False to remove it.
+    """
+    handlers = bpy.app.handlers.depsgraph_update_post
+    if enable and _on_depsgraph_rig_preview not in handlers:
+        handlers.append(_on_depsgraph_rig_preview)
+    elif not enable and _on_depsgraph_rig_preview in handlers:
+        handlers.remove(_on_depsgraph_rig_preview)
 
 
 def _draw_rig_preview() -> None:
@@ -355,7 +398,10 @@ def deactivate_rig_preview(props, context) -> None:
     if _rig_preview_handle is not None:
         bpy.types.SpaceView3D.draw_handler_remove(_rig_preview_handle, 'WINDOW')
         _rig_preview_handle = None
+    _follow_active_mesh(False)
     props.ui_rig_preview_active = False
+    if context.screen is None:
+        return
     for area in context.screen.areas:
         if area.type == 'VIEW_3D':
             area.tag_redraw()
@@ -399,6 +445,7 @@ class BONE_OT_preview_rig_from_mesh(Operator):
             _rig_preview_handle = bpy.types.SpaceView3D.draw_handler_add(
                 _draw_rig_preview, (), 'WINDOW', 'POST_VIEW',
             )
+            _follow_active_mesh(True)
             props.ui_rig_preview_active = True
             for area in context.screen.areas:
                 if area.type == 'VIEW_3D':
@@ -708,6 +755,7 @@ def _on_load_post_rig_preview(_filepath):
         except Exception:
             pass
         _rig_preview_handle = None
+    _follow_active_mesh(False)
     _rig_preview_lines = []
     _rig_preview_tris  = []
     try:
@@ -727,6 +775,7 @@ def unregister():
     if _rig_preview_handle is not None:
         bpy.types.SpaceView3D.draw_handler_remove(_rig_preview_handle, 'WINDOW')
         _rig_preview_handle = None
+    _follow_active_mesh(False)
     if _on_load_post_rig_preview in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.remove(_on_load_post_rig_preview)
     for cls in reversed(classes):
