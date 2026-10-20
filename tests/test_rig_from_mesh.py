@@ -2,9 +2,11 @@
 
 import unittest
 
+import bmesh
 import bpy
 
 from src import links
+from src.operators import rig_from_mesh_ops
 
 
 def new_scene():
@@ -77,6 +79,42 @@ class UpdateRigVertexGroupsTest(unittest.TestCase):
         for v in self.mesh_obj.data.vertices:
             total = sum(g.weight for g in v.groups if g.group in bone_indices)
             self.assertAlmostEqual(total, 1.0, places=4)
+
+
+def open_ring(radius_bottom, radius_top, height):
+    """
+    Vertices of an open ring (a cone without caps) standing on world Z.
+
+    Returns
+    -------
+    list of mathutils.Vector
+        The ring's vertices.
+    """
+    mesh = bpy.data.meshes.new("Ring")
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=False, segments=16, radius1=radius_bottom,
+                          radius2=radius_top, depth=height)
+    bm.to_mesh(mesh)
+    bm.free()
+    return [v.co.copy() for v in mesh.vertices]
+
+
+class AutoUpAxisTest(unittest.TestCase):
+    """AUTO takes the mesh's main axis closest to vertical."""
+
+    def setUp(self):
+        new_scene()
+
+    def assert_up_is_z(self, verts):
+        up = rig_from_mesh_ops._get_up_vector(verts, 'AUTO')
+        self.assertAlmostEqual(up.z, 1.0, places=5)
+
+    def test_wide_short_skirt(self):
+        # Wider than tall: the greatest spread is sideways
+        self.assert_up_is_z(open_ring(1.0, 0.8, 0.4))
+
+    def test_tall_narrow_ring(self):
+        self.assert_up_is_z(open_ring(0.3, 0.25, 2.0))
 
 
 if __name__ == '__main__':

@@ -56,8 +56,23 @@ def _get_up_vector(verts_world: list[Vector], axis_setting: str) -> Vector:
     Return a normalised up vector.
 
     Explicit settings (+X … -Z) return the corresponding world axis directly.
-    AUTO runs PCA via NumPy SVD (same pattern as _tree_surface_mesh) and
-    returns the first principal component, flipped to the +Z hemisphere.
+    AUTO runs PCA via NumPy SVD (same pattern as _tree_surface_mesh) and takes,
+    of the mesh's three principal axes, the one closest to world Z, flipped to
+    the +Z hemisphere. The axis of greatest spread would point sideways on a
+    garment wider than it is tall, such as a short wide skirt.
+
+    Parameters
+    ----------
+    verts_world : list of mathutils.Vector
+        The mesh's vertices in world space.
+    axis_setting : str
+        ``'AUTO'`` or one of ``'+X'``, ``'-X'``, ``'+Y'``, ``'-Y'``,
+        ``'+Z'``, ``'-Z'``.
+
+    Returns
+    -------
+    mathutils.Vector
+        The unit up vector.
     """
     if axis_setting != 'AUTO':
         return _AXIS_VECTORS[axis_setting].copy()
@@ -66,7 +81,8 @@ def _get_up_vector(verts_world: list[Vector], axis_setting: str) -> Vector:
     centroid = arr.mean(axis=0)
     centered = arr - centroid
     _, _, Vt = _np.linalg.svd(centered, full_matrices=False)
-    up = Vector(tuple(float(x) for x in Vt[0]))
+    nearest_z = max(Vt, key=lambda axis: abs(axis[2]))
+    up = Vector(tuple(float(x) for x in nearest_z))
     if up.z < 0:
         up = -up
     return up.normalized()

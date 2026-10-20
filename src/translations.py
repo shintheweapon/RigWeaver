@@ -314,8 +314,8 @@ _ZH_HANS: dict[tuple[str, str], str] = {
         "每条骨骼链的骨骼数量（由顶到底的细分数）",
 
     ("*", "Axis that points from the bottom to the top of the garment. "
-          "AUTO detects the principal axis via PCA (requires NumPy)."):
-        "从服装底部指向顶部的轴向。AUTO 模式通过 PCA 自动检测主轴（需要 NumPy）。",
+          "AUTO takes the mesh's main axis closest to vertical, via PCA (requires NumPy)."):
+        "从服装底部指向顶部的轴向。AUTO 模式通过 PCA 取网格最接近竖直方向的主轴（需要 NumPy）。",
 
     ("*", "Create one vertex group per bone and add an Armature modifier "
           "to the source mesh, making it immediately deform-ready."):
@@ -328,8 +328,8 @@ _ZH_HANS: dict[tuple[str, str], str] = {
     ("*", "Base name for the generated armature object and its bones"):
         "生成的骨架对象及其骨骼的词干名称",
 
-    ("*", "Detect automatically via PCA (requires NumPy)"):
-        "通过 PCA 自动检测（需要 NumPy）",
+    ("*", "The mesh's main axis closest to vertical, via PCA (requires NumPy)"):
+        "通过 PCA 取网格最接近竖直方向的主轴（需要 NumPy）",
 
     # -----------------------------------------------------------------------
     # Transfer Weights (terms Blender already translates use Blender's words)
