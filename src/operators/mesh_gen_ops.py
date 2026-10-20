@@ -1130,8 +1130,26 @@ def _replace_mesh_data(
     verts: list[Vector],
     faces: list[tuple[int, ...]],
 ) -> None:
-    """Swap the geometry of an existing mesh object in-place, preserving the object."""
+    """
+    Swap the geometry of an existing mesh object in-place, preserving the object.
+
+    The new mesh keeps the old mesh's material slots and the object's vertex
+    group names (in order, with their locks). The groups come back empty: the
+    vertices are new, so old weights would land on the wrong vertices. Auto-Rig
+    then refills the bone groups by name; other groups, such as a cloth pin
+    group, stay for their modifiers and are repainted by hand.
+
+    Parameters
+    ----------
+    obj : bpy.types.Object
+        The proxy mesh object to update.
+    verts : list of mathutils.Vector
+        The new vertex positions.
+    faces : list of tuple of int
+        The new faces, as vertex indices.
+    """
     old_mesh = obj.data
+    groups = [(g.name, g.lock_weight) for g in obj.vertex_groups]
     new_mesh = bpy.data.meshes.new(old_mesh.name)
     new_mesh.from_pydata([v.to_tuple() for v in verts], [], faces)
     new_mesh.validate(verbose=False)
@@ -1141,10 +1159,13 @@ def _replace_mesh_data(
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(new_mesh)
     bm.free()
+    for material in old_mesh.materials:
+        new_mesh.materials.append(material)
     obj.data = new_mesh
     bpy.data.meshes.remove(old_mesh)
-    # Clear vertex groups so auto-rig re-assignment starts from a clean slate
     obj.vertex_groups.clear()
+    for name, locked in groups:
+        obj.vertex_groups.new(name=name).lock_weight = locked
 
 
 def _build_geometry(
@@ -1421,7 +1442,8 @@ class BONE_OT_update_mesh(Operator):
     bl_label = "Update Mesh"
     bl_description = (
         "Regenerate geometry of existing proxy mesh object(s) from this armature "
-        "using current settings and selected bones, preserving modifiers and transforms"
+        "using current settings and selected bones, preserving modifiers, transforms, "
+        "material slots and vertex group names (non-bone groups come back empty)"
     )
     bl_options = {'REGISTER', 'UNDO'}
 

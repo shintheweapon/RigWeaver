@@ -134,8 +134,9 @@ _ZH_HANS: dict[tuple[str, str], str] = {
         "RigWeaver：自然三次样条插值依赖 NumPy，但当前 Blender 版本未提供该模块。",
 
     ("*", "Regenerate geometry of existing proxy mesh object(s) from this armature "
-          "using current settings and selected bones, preserving modifiers and transforms"):
-        "使用当前设置和选中的骨骼，重新生成现有简化网格对象的几何体，并保留修改器和变换。",
+          "using current settings and selected bones, preserving modifiers, transforms, "
+          "material slots and vertex group names (non-bone groups come back empty)"):
+        "使用当前设置和选中的骨骼，重新生成现有简化网格对象的几何体，并保留修改器、变换、材质槽和顶点组名称（非骨骼顶点组会被清空）。",
 
         ("*", "Generate a wireframe preview of the proxy mesh shape. "
          "No rigging or modifiers are applied. Adjust settings and preview again "

@@ -169,6 +169,46 @@ class RestPoseTest(unittest.TestCase):
             self.assertAlmostEqual((to_local @ (obj.matrix_world @ v.co)).y, 0.0, places=5)
 
 
+class UpdateMeshKeepsTest(unittest.TestCase):
+    """Update Mesh keeps the proxy's material slots and vertex group names."""
+
+    def setUp(self):
+        new_scene()
+        self.arm_obj = armature_with_chains([(0.3, 0.0, 3), (0.6, 0.0, 3)])
+        self.obj = generate(mesh_mode='SURFACE', mesh_auto_rig=True)
+        self.material = bpy.data.materials.new("Cloth")
+        self.obj.data.materials.append(self.material)
+        pin = self.obj.vertex_groups.new(name="pin")
+        pin.add([0, 1], 1.0, 'REPLACE')
+        pin.lock_weight = True
+        self.names_before = [g.name for g in self.obj.vertex_groups]
+        bpy.context.view_layer.objects.active = self.arm_obj
+        bpy.ops.object.mode_set(mode='POSE')
+        for bone in self.arm_obj.data.bones:
+            bone.select = bone.name != "root"
+        self.assertEqual(bpy.ops.rig_weaver.update_mesh(), {'FINISHED'})
+
+    def weights(self, name):
+        index = self.obj.vertex_groups[name].index
+        return [g.weight for v in self.obj.data.vertices for g in v.groups if g.group == index]
+
+    def test_material_slots_kept(self):
+        self.assertEqual(list(self.obj.data.materials), [self.material])
+
+    def test_group_names_kept_in_order_without_copies(self):
+        self.assertEqual([g.name for g in self.obj.vertex_groups], self.names_before)
+
+    def test_other_groups_empty_and_still_locked(self):
+        self.assertEqual(self.weights("pin"), [])
+        self.assertTrue(self.obj.vertex_groups["pin"].lock_weight)
+
+    def test_bone_groups_refilled(self):
+        for name in self.names_before:
+            if name != "pin":
+                with self.subTest(group=name):
+                    self.assertTrue(self.weights(name))
+
+
 def piece_count(obj):
     """
     Count the connected pieces of a mesh object.

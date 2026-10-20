@@ -61,7 +61,9 @@ Result:
    - longitudinal/lateral interpolation and resolution options
    - optional `Auto-Rig`, `Generate UVs`, `Subdivision Surface`
 4. Click `Preview` to iterate.
-5. Click `Generate Proxy Mesh` to commit, or `Update Mesh` to regenerate existing proxy.
+5. Click `Generate Proxy Mesh` to commit, or `Update Mesh` to regenerate existing proxy. Update Mesh keeps the
+   proxy's material slots and vertex group names; `Auto-Rig` refills the bone groups, and other groups (such as a cloth
+   pin group) come back empty for repainting, since the vertices are new.
 6. Click `Discard Preview` to remove wireframe preview manually.
 
 Result:
@@ -246,7 +248,7 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
    - 纵向/横向插值与分辨率
    - 可选 `自动绑定`、`生成UV`、`细分曲面`
 4. 点击 `预览` 反复预览。
-5. 点击 `生成简化网格` 提交，或 `更新网格` 更新现有网格。
+5. 点击 `生成简化网格` 提交，或 `更新网格` 更新现有网格。更新网格会保留材质槽和顶点组名称；`自动绑定` 会重新填充骨骼顶点组，其他顶点组（如布料固定组）因顶点已重建而被清空，需要重新绘制。
 6. 需要时点击 `退出预览` 手动退出线框预览。
 
 结果：
