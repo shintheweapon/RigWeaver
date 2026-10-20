@@ -20,6 +20,8 @@ from bpy.app.handlers import persistent
 from bpy.types import Operator
 from mathutils import Vector
 
+from .. import links
+
 try:
     import numpy as _np
     _NUMPY_AVAILABLE = True
@@ -435,7 +437,7 @@ class BONE_OT_generate_rig_from_mesh(Operator):
         for coll in mesh_obj.users_collection:
             coll.objects.link(arm_obj)
         arm_obj.show_in_front = True
-        arm_obj["rig_weaver_source_mesh"] = mesh_obj.name
+        links.set_link(arm_obj, links.RIG_SOURCE, mesh_obj)
 
         bpy.ops.object.select_all(action='DESELECT')
         arm_obj.select_set(True)
@@ -537,12 +539,7 @@ class BONE_OT_update_rig_from_mesh(Operator):
     def poll(cls, context):
         if not _poll_active_mesh(context):
             return False
-        name = context.object.name
-        return any(
-            o.get("rig_weaver_source_mesh") == name
-            for o in bpy.data.objects
-            if o.type == 'ARMATURE'
-        )
+        return bool(links.linked_objects(context.object, links.RIG_SOURCE, 'ARMATURE'))
 
     def execute(self, context):
         props = context.scene.rig_weaver_props
@@ -571,14 +568,12 @@ class BONE_OT_update_rig_from_mesh(Operator):
 
         # ── Find the tagged armature ──────────────────────────────────────────
         arm_obj = next(
-            (o for o in bpy.data.objects
-             if o.type == 'ARMATURE'
-             and o.get("rig_weaver_source_mesh") == mesh_obj.name),
-            None,
-        )
+            iter(links.linked_objects(mesh_obj, links.RIG_SOURCE, 'ARMATURE')), None)
         if arm_obj is None:
             self.report({'ERROR'}, "RigWeaver: No tagged armature found for this mesh.")
             return {'CANCELLED'}
+        # A link written by an older RigWeaver holds a name; store a reference
+        links.set_link(arm_obj, links.RIG_SOURCE, mesh_obj)
         arm_data = arm_obj.data
         # Bone names before the rebuild, so only their vertex groups are replaced
         old_bone_names = {b.name for b in arm_data.bones}

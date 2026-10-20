@@ -4,6 +4,8 @@ import unittest
 
 import bpy
 
+from src import links
+
 
 def new_scene():
     """Empty the current file."""
@@ -52,8 +54,7 @@ class UpdateRigVertexGroupsTest(unittest.TestCase):
         self.props.rig_auto_weights = True
         self.mesh_obj = skirt_with_pin()
         self.assertEqual(bpy.ops.rig_weaver.generate_rig_from_mesh(), {'FINISHED'})
-        self.arm_obj = next(o for o in bpy.data.objects
-                            if o.get("rig_weaver_source_mesh") == "Skirt")
+        self.arm_obj = links.linked_objects(self.mesh_obj, links.RIG_SOURCE, 'ARMATURE')[0]
         self.old_bones = {b.name for b in self.arm_obj.data.bones}
         # Fewer chains, so some old bone names do not come back
         self.props.rig_chains = 4

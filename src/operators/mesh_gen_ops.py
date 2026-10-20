@@ -21,6 +21,8 @@ import bpy
 from bpy.app.handlers import persistent
 from bpy.types import Operator
 
+from .. import links
+
 try:
     import gpu
     from gpu_extras.batch import batch_for_shader
@@ -1086,7 +1088,7 @@ def _create_mesh_object(
     for coll in source_obj.users_collection:
         coll.objects.link(obj)
     obj.matrix_world = Matrix.Identity(4)
-    obj["rig_weaver_source"] = source_obj.name
+    links.set_link(obj, links.PROXY_SOURCE, source_obj)
     return obj
 
 
@@ -1465,12 +1467,7 @@ class BONE_OT_update_mesh(Operator):
                 return False
         except AttributeError:
             pass
-        name = obj.name
-        return any(
-            o.get("rig_weaver_source") == name
-            for o in bpy.data.objects
-            if o.type == 'MESH'
-        )
+        return bool(links.linked_objects(obj, links.PROXY_SOURCE, 'MESH'))
 
     def execute(self, context):
         props = context.scene.rig_weaver_props
@@ -1492,10 +1489,10 @@ class BONE_OT_update_mesh(Operator):
         source_obj = context.object
         mode = props.mesh_mode
 
-        tagged = [
-            o for o in bpy.data.objects
-            if o.type == 'MESH' and o.get("rig_weaver_source") == source_obj.name
-        ]
+        tagged = links.linked_objects(source_obj, links.PROXY_SOURCE, 'MESH')
+        # Links written by an older RigWeaver hold a name; store a reference
+        for o in tagged:
+            links.set_link(o, links.PROXY_SOURCE, source_obj)
 
         # ------------------------------------------------------------------
         # INDIVIDUAL + Separate Objects → match by name, create if missing
