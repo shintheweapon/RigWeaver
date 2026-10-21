@@ -11,6 +11,8 @@ total weight, and every other group stays as it is.
 """
 from __future__ import annotations
 
+import math
+
 import bpy
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, StringProperty
 from bpy.types import Operator
@@ -104,7 +106,7 @@ def _falloff(distance: float, radius: float) -> float:
 
 def distribute(mesh_obj: bpy.types.Object, armature: bpy.types.Object,
                plan: dict[str, list[bpy.types.Bone]], keep: float, reach: float,
-               selected_only: bool) -> dict[str, int]:
+               selected_only: bool) -> dict:
     """
     Move weight from each source group onto its target bones' groups.
 
@@ -132,9 +134,12 @@ def distribute(mesh_obj: bpy.types.Object, armature: bpy.types.Object,
 
     Returns
     -------
-    dict of str to int
-        ``vertices``: the vertices that changed; ``sources`` and ``bones``: the
-        numbers of source groups and target bones.
+    dict
+        ``vertices``: the number of vertices that changed; ``sources`` and
+        ``bones``: the numbers of source groups and target bones; ``weighted``:
+        the number of vertices with source weight; ``unselected``: how many of
+        those were skipped for not being selected; ``received``: bone name to
+        the total weight it received.
 
     Raises
     ------
@@ -154,6 +159,9 @@ def distribute(mesh_obj: bpy.types.Object, armature: bpy.types.Object,
     to_mesh = mesh_obj.matrix_world.inverted() @ armature.matrix_world
     changes: dict[str, dict[int, float]] = {}
     changed: set[int] = set()
+    weighted: set[int] = set()
+    unselected: set[int] = set()
+    received = {bone.name: 0.0 for bones in plan.values() for bone in bones}
     for source, bones in plan.items():
         source_index = groups[source].index
         target_indices = [groups[bone.name].index if bone.name in groups else None
@@ -165,11 +173,13 @@ def distribute(mesh_obj: bpy.types.Object, armature: bpy.types.Object,
             segments.append((head, tail, max((tail - head).length * reach, 1e-6)))
 
         for vertex in mesh_obj.data.vertices:
-            if selected_only and not vertex.select:
-                continue
             weights = {element.group: element.weight for element in vertex.groups}
             w = weights.get(source_index, 0.0)
             if w <= 0.0:
+                continue
+            weighted.add(vertex.index)
+            if selected_only and not vertex.select:
+                unselected.add(vertex.index)
                 continue
             falloffs = [_falloff(_distance_to_segment(vertex.co, head, tail), radius)
                         for head, tail, radius in segments]
@@ -185,6 +195,7 @@ def distribute(mesh_obj: bpy.types.Object, armature: bpy.types.Object,
                 if e > 0.0:
                     current = weights.get(index, 0.0) if index is not None else 0.0
                     changes.setdefault(bone.name, {})[vertex.index] = current + moved * e / total
+                    received[bone.name] += moved * e / total
             changed.add(vertex.index)
 
     for name, weights in changes.items():
@@ -195,7 +206,169 @@ def distribute(mesh_obj: bpy.types.Object, armature: bpy.types.Object,
         'vertices': len(changed),
         'sources': len(plan),
         'bones': sum(len(bones) for bones in plan.values()),
+        'weighted': len(weighted),
+        'unselected': len(unselected),
+        'received': received,
     }
+
+
+def reach_report(mesh_obj: bpy.types.Object, armature: bpy.types.Object,
+                 plan: dict[str, list[bpy.types.Bone]], reach: float) -> list[dict]:
+    """
+    Measure, for each target bone, how far its nearest source-weighted vertex is.
+
+    A bone receives weight only from vertices nearer than its length times
+    ``reach``, where :func:`_falloff` is above 0.
+
+    Parameters
+    ----------
+    mesh_obj : bpy.types.Object
+        A mesh object in Object Mode or Weight Paint mode.
+    armature : bpy.types.Object
+        The armature the bones belong to.
+    plan : dict of str to list of bpy.types.Bone
+        Source group name to its target bones, as :func:`sources_for` returns.
+    reach : float
+        Each bone's reach, as a multiple of its length.
+
+    Returns
+    -------
+    list of dict
+        One entry per bone, in plan order: ``bone`` and ``source`` (names);
+        ``weighted``, the number of vertices with source weight; ``nearest``,
+        the distance from the bone to the nearest of them (None when there are
+        none); ``needed``, the Reach above which that vertex is reached (nearest
+        divided by the bone's length, None when there are none); ``reaches``,
+        whether ``reach`` already reaches it.
+    """
+    groups = mesh_obj.vertex_groups
+    to_mesh = mesh_obj.matrix_world.inverted() @ armature.matrix_world
+    rows = []
+    for source, bones in plan.items():
+        group = groups.get(source)
+        cos = []
+        if group is not None:
+            cos = [vertex.co for vertex in mesh_obj.data.vertices
+                   if any(e.group == group.index and e.weight > 0.0 for e in vertex.groups)]
+        for bone in bones:
+            head = to_mesh @ bone.head_local
+            tail = to_mesh @ bone.tail_local
+            length = max((tail - head).length, 1e-6)
+            nearest = min((_distance_to_segment(co, head, tail) for co in cos), default=None)
+            needed = None if nearest is None else nearest / length
+            rows.append({
+                'bone': bone.name,
+                'source': source,
+                'weighted': len(cos),
+                'nearest': nearest,
+                'needed': needed,
+                'reaches': needed is not None and needed < reach,
+            })
+    return rows
+
+
+def _reach_text(needed: float) -> str:
+    """``needed`` rounded up to 2 decimal places, for messages."""
+    return f"{math.ceil(needed * 100 - 1e-9) / 100:.2f}"
+
+
+def nothing_moved_reason(counts: dict, rows: list[dict], keep: float,
+                         selected_only: bool) -> str:
+    """
+    Say why a run moved no weight.
+
+    Parameters
+    ----------
+    counts : dict
+        What :func:`distribute` returned for the run.
+    rows : list of dict
+        :func:`reach_report` for the same bones and Reach.
+    keep : float
+        The run's Source Keeps.
+    selected_only : bool
+        The run's Only Selected Vertices.
+
+    Returns
+    -------
+    str
+        The first that applies: no source weight, Source Keeps at 1, no
+        selected vertex with source weight, or every vertex beyond reach (with
+        the Reach above which the nearest one is reached).
+    """
+    if not counts['weighted']:
+        sources = ", ".join(sorted({f"'{row['source']}'" for row in rows}))
+        return f"No vertex has weight in {sources}."
+    if keep >= 1.0:
+        return "Source Keeps is 1, so nothing moves."
+    if selected_only and counts['unselected'] == counts['weighted']:
+        return "Only Selected Vertices is on, and no selected vertex has source weight."
+    needed = min((row['needed'] for row in rows if row['needed'] is not None), default=None)
+    if needed is None:
+        return "Every vertex with source weight is beyond reach."
+    return ("Every vertex with source weight is beyond reach. "
+            f"Raise Reach above {_reach_text(needed)}.")
+
+
+def no_weight_note(row: dict, reach: float) -> str:
+    """
+    Say why one bone received no weight.
+
+    Parameters
+    ----------
+    row : dict
+        The bone's :func:`reach_report` entry.
+    reach : float
+        The run's Reach.
+
+    Returns
+    -------
+    str
+        "no vertex has weight in 'S'" when its source has none, "needs Reach
+        above N" when its nearest source-weighted vertex is out of reach, or
+        "no selected vertex within reach" otherwise.
+    """
+    if row['needed'] is None:
+        return f"no vertex has weight in '{row['source']}'"
+    if row['needed'] >= reach:
+        return f"needs Reach above {_reach_text(row['needed'])}"
+    return "no selected vertex within reach"
+
+
+# The last Check Reach result: {'key': what it was made with, 'rows': reach_report}
+_reach_check: dict = {}
+
+
+def reach_check_key(obj: bpy.types.Object, bones: list[bpy.types.Bone], props) -> tuple:
+    """The mesh, bones and settings a Check Reach result was made with."""
+    return (obj.name, tuple(bone.name for bone in bones), props.distribute_source,
+            props.distribute_group, round(props.distribute_reach, 6))
+
+
+def reach_check_state(obj: bpy.types.Object, bones: list[bpy.types.Bone],
+                      props) -> tuple[str, list[dict]]:
+    """
+    Look up the last Check Reach result.
+
+    Parameters
+    ----------
+    obj : bpy.types.Object
+        The active mesh.
+    bones : list of bpy.types.Bone
+        The selected target bones.
+    props : RigWeaverProperties
+        The scene settings.
+
+    Returns
+    -------
+    tuple of (str, list of dict)
+        ``'none'`` before any check, ``'stale'`` when the mesh, the bones or
+        the settings changed since, or ``'current'`` with its rows.
+    """
+    if not _reach_check:
+        return 'none', []
+    if _reach_check['key'] != reach_check_key(obj, bones, props):
+        return 'stale', []
+    return 'current', _reach_check['rows']
 
 
 def mesh_armature(obj: bpy.types.Object) -> bpy.types.Object | None:
@@ -299,16 +472,74 @@ class RIG_WEAVER_OT_distribute_weights(Operator):
             return {'CANCELLED'}
 
         if not counts['vertices']:
-            self.report({'WARNING'}, "RigWeaver: No vertex within reach had source weight.")
+            rows = reach_report(obj, armature, plan, self.reach)
+            reason = nothing_moved_reason(counts, rows, self.keep, self.selected_only)
+            self.report({'WARNING'}, f"RigWeaver: {reason}")
             return {'CANCELLED'}
+        empty = {name for name, weight in counts['received'].items() if weight <= 0.0}
         message = (
             f"RigWeaver: Moved weight on {counts['vertices']} vertices from "
-            f"{counts['sources']} source group(s) to {counts['bones']} bone(s)."
+            f"{counts['sources']} source group(s) to {counts['bones'] - len(empty)} bone(s)."
         )
+        notes = []
+        if empty:
+            # Only the bones that got nothing are measured
+            empty_plan = {source: [bone for bone in bones if bone.name in empty]
+                          for source, bones in plan.items()}
+            rows = reach_report(obj, armature,
+                                {source: bones for source, bones in empty_plan.items() if bones},
+                                self.reach)
+            listed = ", ".join(f"{row['bone']} ({no_weight_note(row, self.reach)})"
+                               for row in rows[:3])
+            more = f", and {len(rows) - 3} more" if len(rows) > 3 else ""
+            notes.append(f"{len(rows)} bone(s) got no weight: {listed}{more}.")
         if ignored:
-            self.report({'WARNING'}, f"{message} Ignored {len(ignored)} non-deform bone(s).")
+            notes.append(f"Ignored {len(ignored)} non-deform bone(s).")
+        if notes:
+            self.report({'WARNING'}, " ".join([message] + notes))
         else:
             self.report({'INFO'}, message)
+        return {'FINISHED'}
+
+
+class RIG_WEAVER_OT_distribute_check_reach(Operator):
+    """Show which selected bones are too far from vertices with source weight"""
+    bl_idname = "rig_weaver.distribute_check_reach"
+    bl_label = "Check Reach"
+    bl_description = (
+        "For each selected bone, check whether vertices with source weight are "
+        "within its reach, and show the Reach a bone needs when they are not. "
+        "Changes nothing"
+    )
+
+    @classmethod
+    def poll(cls, context):
+        return RIG_WEAVER_OT_distribute_weights.poll(context)
+
+    def execute(self, context):
+        obj = context.object
+        props = context.scene.rig_weaver_props
+        armature = mesh_armature(obj)
+        if armature is None:
+            self.report({'ERROR'}, "RigWeaver: The mesh has no armature.")
+            return {'CANCELLED'}
+        bones, _ = target_bones(armature)
+        if not bones:
+            self.report({'ERROR'}, "RigWeaver: Select one or more deform bones.")
+            return {'CANCELLED'}
+        try:
+            plan = sources_for(bones, props.distribute_source, props.distribute_group)
+        except ValueError as error:
+            self.report({'ERROR'}, f"RigWeaver: {error}")
+            return {'CANCELLED'}
+        rows = reach_report(obj, armature, plan, props.distribute_reach)
+        _reach_check.clear()
+        _reach_check.update(key=reach_check_key(obj, bones, props), rows=rows)
+        reaching = sum(row['reaches'] for row in rows)
+        self.report(
+            {'INFO'} if reaching == len(rows) else {'WARNING'},
+            f"RigWeaver: {reaching} of {len(rows)} bone(s) reach vertices with source weight.",
+        )
         return {'FINISHED'}
 
 
@@ -316,7 +547,7 @@ class RIG_WEAVER_OT_distribute_weights(Operator):
 # Registration
 # ---------------------------------------------------------------------------
 
-classes = (RIG_WEAVER_OT_distribute_weights,)
+classes = (RIG_WEAVER_OT_distribute_weights, RIG_WEAVER_OT_distribute_check_reach)
 
 
 def register():

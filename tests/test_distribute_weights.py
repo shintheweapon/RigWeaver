@@ -272,5 +272,117 @@ class SourcesForTest(unittest.TestCase):
                          {"UpperArm.L": ["Forearm.L", "S1.L"]})
 
 
+def add_far_bone(armature):
+    """
+    Add ``Far.L``, a child of Forearm.L 0.7 above the tube's top, 0.3 long.
+
+    Its nearest source-weighted vertex is 0.7 away, so it needs a Reach above
+    0.7 / 0.3.
+    """
+    bpy.context.view_layer.objects.active = armature
+    bpy.ops.object.mode_set(mode='EDIT')
+    bone = armature.data.edit_bones.new("Far.L")
+    bone.head, bone.tail = (1.5, 0, 1.0), (1.8, 0, 1.0)
+    bone.parent = armature.data.edit_bones["Forearm.L"]
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+
+FAR_NEEDED = 0.7 / 0.3
+
+
+class ReachTest(unittest.TestCase):
+    """Reach report, the reasons nothing moved, and Check Reach."""
+
+    def setUp(self):
+        new_scene()
+        self.obj, self.armature = arm_rig()
+        add_far_bone(self.armature)
+        bpy.context.view_layer.objects.active = self.obj
+
+    def plan(self, names, mode='PARENT', group=""):
+        select_bones(self.armature, names)
+        bones, _ = distribute_weights_ops.target_bones(self.armature)
+        return distribute_weights_ops.sources_for(bones, mode, group)
+
+    def report(self, names, reach=REACH):
+        return {row['bone']: row for row in distribute_weights_ops.reach_report(
+            self.obj, self.armature, self.plan(names), reach)}
+
+    def test_needed_reach(self):
+        rows = self.report(["S1.L", "Far.L"])
+        self.assertAlmostEqual(rows["Far.L"]['needed'], FAR_NEEDED, places=4)
+        self.assertFalse(rows["Far.L"]['reaches'])
+        self.assertTrue(rows["S1.L"]['reaches'])
+
+    def test_reach_just_above_needed_gives_weight(self):
+        select_bones(self.armature, ["Far.L"])
+        self.assertEqual(run(reach=FAR_NEEDED * 1.01), {'FINISHED'})
+        self.assertIn("Far.L", self.obj.vertex_groups)
+
+    def test_reach_just_below_needed_gives_none(self):
+        select_bones(self.armature, ["Far.L"])
+        self.assertEqual(run(reach=FAR_NEEDED * 0.99), {'CANCELLED'})
+        self.assertNotIn("Far.L", self.obj.vertex_groups)
+
+    def reason(self, names, keep=KEEP, reach=REACH, selected_only=False, mode='PARENT', group=""):
+        plan = self.plan(names, mode, group)
+        counts = distribute_weights_ops.distribute(
+            self.obj, self.armature, plan, keep, reach, selected_only)
+        self.assertEqual(counts['vertices'], 0)
+        rows = distribute_weights_ops.reach_report(self.obj, self.armature, plan, reach)
+        return distribute_weights_ops.nothing_moved_reason(counts, rows, keep, selected_only)
+
+    def test_reason_no_source_weight(self):
+        self.obj.vertex_groups.new(name="Empty")
+        self.assertEqual(self.reason(["S1.L"], mode='GROUP', group="Empty"),
+                         "No vertex has weight in 'Empty'.")
+
+    def test_reason_keep_one(self):
+        self.assertEqual(self.reason(["S1.L"], keep=1.0),
+                         "Source Keeps is 1, so nothing moves.")
+
+    def test_reason_no_selected_vertex(self):
+        for v in self.obj.data.vertices:
+            v.select = False
+        self.assertEqual(
+            self.reason(["S1.L"], selected_only=True),
+            "Only Selected Vertices is on, and no selected vertex has source weight.")
+
+    def test_reason_beyond_reach(self):
+        self.assertEqual(
+            self.reason(["Far.L"]),
+            "Every vertex with source weight is beyond reach. Raise Reach above 2.34.")
+
+    def test_note_for_a_bone_that_got_nothing(self):
+        counts = distribute_weights_ops.distribute(
+            self.obj, self.armature, self.plan(["S1.L", "Far.L"]), KEEP, REACH, False)
+        self.assertGreater(counts['received']["S1.L"], 0.0)
+        self.assertEqual(counts['received']["Far.L"], 0.0)
+        row = self.report(["Far.L"])["Far.L"]
+        self.assertEqual(distribute_weights_ops.no_weight_note(row, REACH),
+                         "needs Reach above 2.34")
+
+    def test_run_with_a_bone_out_of_reach_still_finishes(self):
+        # The bone that got nothing is named in the warning, and gets no group
+        select_bones(self.armature, ["S1.L", "Far.L"])
+        self.assertEqual(run(), {'FINISHED'})
+        self.assertIn("S1.L", self.obj.vertex_groups)
+        self.assertNotIn("Far.L", self.obj.vertex_groups)
+
+    def test_check_reach_result_goes_out_of_date(self):
+        props = bpy.context.scene.rig_weaver_props
+        props.distribute_source = 'PARENT'
+        props.distribute_reach = REACH
+        select_bones(self.armature, ["S1.L", "Far.L"])
+        self.assertEqual(bpy.ops.rig_weaver.distribute_check_reach(), {'FINISHED'})
+        bones, _ = distribute_weights_ops.target_bones(self.armature)
+        state, rows = distribute_weights_ops.reach_check_state(self.obj, bones, props)
+        self.assertEqual(state, 'current')
+        self.assertEqual([row['reaches'] for row in rows], [True, False])
+        props.distribute_reach = 3.0
+        self.assertEqual(distribute_weights_ops.reach_check_state(self.obj, bones, props)[0],
+                         'stale')
+
+
 if __name__ == '__main__':
     unittest.main()
