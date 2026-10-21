@@ -66,7 +66,8 @@ Result:
 5. Click `Generate Proxy Mesh` to commit, or `Update Mesh` to regenerate existing proxy. Update Mesh keeps the
    proxy's material slots and vertex group names; `Auto-Rig` refills the bone groups, and other groups (such as a cloth
    pin group) come back empty for repainting, since the vertices are new.
-6. Click `Discard Preview` to remove wireframe preview manually.
+6. Click `Discard Preview` to remove wireframe preview manually. Leaving Pose Mode (for Object Mode, Edit Mode or
+   Weight Paint) also discards it.
 
 Result:
 
@@ -305,7 +306,7 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
    - 可选 `自动绑定`、`生成UV`、`细分曲面`
 4. 点击 `预览` 反复预览。
 5. 点击 `生成简化网格` 提交，或 `更新网格` 更新现有网格。更新网格会保留材质槽和顶点组名称；`自动绑定` 会重新填充骨骼顶点组，其他顶点组（如布料固定组）因顶点已重建而被清空，需要重新绘制。
-6. 需要时点击 `退出预览` 手动退出线框预览。
+6. 需要时点击 `退出预览` 手动退出线框预览。离开姿态模式（切换到物体模式、编辑模式或权重绘制）时也会自动退出预览。
 
 结果：
 

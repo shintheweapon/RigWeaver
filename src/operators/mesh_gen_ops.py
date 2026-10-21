@@ -1923,10 +1923,33 @@ def _on_load_post_envelope_preview(_filepath):
         pass
 
 
+@persistent
+def _on_depsgraph_discard_preview(scene, depsgraph) -> None:
+    """
+    Discard the proxy mesh preview once Blender leaves Pose Mode.
+
+    A ``depsgraph_update_post`` handler, registered with the add-on. Leaving
+    Pose Mode (for Object Mode, Edit Mode or Weight Paint) updates the
+    depsgraph, and by then ``bpy.context.mode`` names the new mode.
+
+    Parameters
+    ----------
+    scene : bpy.types.Scene
+        The updated scene (unused).
+    depsgraph : bpy.types.Depsgraph
+        The updated dependency graph (unused).
+    """
+    if bpy.context.mode == 'POSE':
+        return
+    if bpy.data.objects.get(_PREVIEW_OBJ_NAME) is not None:
+        _discard_preview()
+
+
 def register():
     for cls in classes:
         bpy.utils.register_class(cls)
     bpy.app.handlers.load_post.append(_on_load_post_envelope_preview)
+    bpy.app.handlers.depsgraph_update_post.append(_on_depsgraph_discard_preview)
 
 
 def unregister():
@@ -1937,5 +1960,7 @@ def unregister():
         _envelope_draw_handle = None
     if _on_load_post_envelope_preview in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.remove(_on_load_post_envelope_preview)
+    if _on_depsgraph_discard_preview in bpy.app.handlers.depsgraph_update_post:
+        bpy.app.handlers.depsgraph_update_post.remove(_on_depsgraph_discard_preview)
     for cls in reversed(classes):
         bpy.utils.unregister_class(cls)
