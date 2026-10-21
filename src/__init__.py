@@ -35,17 +35,24 @@ import bpy
 
 
 def register():
-    bpy.app.translations.register(__name__, translations.translations_dict)
     bpy.utils.register_class(prefs.RIG_WEAVER_preferences)
     operators.register()
     ui.register()
+    # After the commands, so their names and tooltips can be added in the
+    # context Blender looks them up in
+    commands = [getattr(bpy.ops.rig_weaver, name).get_rna_type()
+                for name in dir(bpy.ops.rig_weaver)]
+    bpy.app.translations.register(__name__, {
+        locale: translations.with_command_entries(table, commands)
+        for locale, table in translations.translations_dict.items()
+    })
 
 
 def unregister():
+    bpy.app.translations.unregister(__name__)
     ui.unregister()
     operators.unregister()
     bpy.utils.unregister_class(prefs.RIG_WEAVER_preferences)
-    bpy.app.translations.unregister(__name__)
 
 
 if __name__ == "__main__":
