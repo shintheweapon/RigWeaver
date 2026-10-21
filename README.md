@@ -136,19 +136,25 @@ Result:
 
 Moves weight from a source group onto new bones by position, e.g. a sleeve weighted to the forearm onto sleeve bones parented to the forearm.
 
-1. Make the mesh active. In Weight Paint mode, select the target bones on the armature with Ctrl+click (in Object Mode, the armature's own bone selection is used).
-2. In `RigWeaver > Distribute Weights`, set:
+1. Make the mesh active and open `RigWeaver > Distribute Weights`. The box shows the next step:
+   - In Object Mode, click `Enter Weight Paint`. It selects the mesh's armature too, so its bones can be clicked.
+   - In Weight Paint with the armature not selected, click `Make Bones Selectable`.
+2. Ctrl+click the new bones (Shift+Ctrl+click adds more). The box lists each source and how many bones it feeds, e.g. `L_Forearm → 4 bone(s)`.
+3. Set:
    - `Source`: `Parent Bones` (each selected bone takes weight from its nearest unselected parent bone, so both sides work in one run) or `Group` (one vertex group for all selected bones)
-   - `Keep`: the share of its weight the source keeps at a bone (default 0.3)
-   - `Reach`: how far each bone takes weight, as a multiple of its length (default 1.5)
-   - optional `Selected Only`: change only the selected vertices (Weight Paint's vertex mask uses the same selection)
-3. Click `Distribute Weights`. `Adjust Last Operation` changes `Keep` and `Reach` afterwards.
+   - `Source Keeps`: how much of its weight the source keeps on vertices at a new bone; 0.3 keeps 30% and moves 70% (default 0.3)
+   - `Reach (× Bone Length)`: how far from each new bone vertices give it weight, as a multiple of that bone's length (default 1.5)
+   - optional `Only Selected Vertices`: change only the selected vertices (selected in Edit Mode, or with the vertex selection mask in Weight Paint, whose toggle then shows in the box)
+4. Optional: click `Check Reach`. It lists the selected bones that no vertex with source weight is within reach of, with the `Reach` each one needs.
+5. Click `Distribute Weights`. `Adjust Last Operation` changes `Source Keeps` and `Reach` afterwards.
 
 Result:
 
-- On each vertex with source weight within a bone's reach, the source keeps `Keep` of its weight at the bone, and the rest goes to the selected bones, more to the nearer bone. The amount moved fades to nothing at the edge of the reach. Distances use the mesh's own vertex positions and the bones' rest positions.
+- On each vertex with source weight within a bone's reach, the source keeps `Source Keeps` of its weight at the bone, and the rest goes to the selected bones, more to the nearer bone. The amount moved fades to nothing at the edge of the reach. Distances use the mesh's own vertex positions and the bones' rest positions.
 - Each vertex keeps its total weight, and every other group stays as it is. Missing bone groups are created.
 - A locked source or target group stops the run with nothing changed.
+
+When a bone gets no weight, the report says why: raise `Reach` above the value it names (`Check Reach` shows it before running), or untick `Only Selected Vertices` when no selected vertex has source weight.
 
 ### 4. GIF Walkthrough Slots (docs/media)
 
@@ -177,7 +183,7 @@ Result:
 - `Transfer Weights`: active object must be Mesh in Object Mode; the source must be another mesh deformed by an armature.
 - `Remove Empty Groups`: one or more selected meshes, in Object Mode.
 - `Connect to Child`: Armature in Edit Mode with selected bones.
-- `Distribute Weights`: active object must be Mesh in Object Mode or Weight Paint mode, deformed by an armature with selected deform bones.
+- `Distribute Weights`: active object must be Mesh in Object Mode or Weight Paint mode, deformed by an armature with selected deform bones. Bones are clicked in Weight Paint with the armature also selected; `Enter Weight Paint` sets this up.
 
 ### 6. NumPy/GPU Notes
 
@@ -329,19 +335,25 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
 
 按位置将源顶点组的权重移到新骨骼上，例如把权重在前臂上的袖子分给以前臂为父级的袖子骨骼。
 
-1. 激活网格。在权重绘制模式下，按 Ctrl+点击 选中骨架上的目标骨骼（物体模式下使用骨架自身的骨骼选择）。
-2. 在 `RigWeaver > 分配权重` 设置：
+1. 激活网格并打开 `RigWeaver > 分配权重`。面板会显示下一步：
+   - 物体模式下，点击 `进入权重绘制`。它会同时选中网格的骨架，以便点选骨骼。
+   - 在权重绘制模式下而骨架未被选中时，点击 `使骨骼可选`。
+2. 按 Ctrl+点击 选择新骨骼（Shift+Ctrl+点击 追加）。面板会列出每个源及其分给的骨骼数，例如 `L_Forearm → 4 块骨骼`。
+3. 设置：
    - `源`：`父骨骼`（每块选中骨骼从离它最近的未选中父骨骼获取权重，左右两侧可一次完成）或 `群组`（所有选中骨骼共用一个顶点组）
-   - `维持`：在骨骼处源保留的权重比例（默认 0.3）
-   - `范围`：每块骨骼获取权重的距离，以骨骼长度的倍数表示（默认 1.5）
-   - 可选 `仅选中`：只修改选中的顶点（权重绘制的顶点遮罩使用同一选择）
-3. 点击 `分配权重`。之后可在 `调整上一步操作` 中修改 `维持` 和 `范围`。
+   - `源保留`：在新骨骼处的顶点上，源保留多少权重；0.3 表示保留 30%、移走 70%（默认 0.3）
+   - `范围（× 骨骼长度）`：每块新骨骼从多远的顶点获取权重，以该骨骼长度的倍数表示（默认 1.5）
+   - 可选 `仅选中的顶点`：只修改选中的顶点（在编辑模式中选择，或在权重绘制中用顶点选择遮罩选择，其开关会显示在面板中）
+4. 可选：点击 `检查范围`。它会列出范围内没有带源权重顶点的选中骨骼，以及每块骨骼所需的 `范围`。
+5. 点击 `分配权重`。之后可在 `调整上一步操作` 中修改 `源保留` 和 `范围`。
 
 结果：
 
-- 在骨骼范围内有源权重的每个顶点上，源在骨骼处保留 `维持` 比例的权重，其余分给选中的骨骼，离得越近分得越多。移动的权重在范围边缘逐渐减为零。距离使用网格自身的顶点位置和骨骼的静止位置。
+- 在骨骼范围内有源权重的每个顶点上，源在骨骼处保留 `源保留` 比例的权重，其余分给选中的骨骼，离得越近分得越多。移动的权重在范围边缘逐渐减为零。距离使用网格自身的顶点位置和骨骼的静止位置。
 - 每个顶点的权重总和不变，其他顶点组保持不变。缺少的骨骼顶点组会自动创建。
 - 源或目标顶点组已锁定时不做任何修改并报错。
+
+骨骼没有得到权重时，报告会说明原因：把 `范围` 调到它给出的数值以上（运行前可用 `检查范围` 查看），或者在没有选中顶点带源权重时取消勾选 `仅选中的顶点`。
 
 ### 4. GIF 演示
 
@@ -371,7 +383,7 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
 - `顶点组选择`：网格对象，编辑模式或权重绘制模式。
 - `传递权重`：激活对象为网格，且在物体模式；源须是另一个由骨架变形的网格。
 - `连接到子骨骼`：骨架对象 + 编辑模式 + 已选骨骼。
-- `分配权重`：激活对象为网格，在物体模式或权重绘制模式，由骨架变形且骨架有已选的形变骨骼。
+- `分配权重`：激活对象为网格，在物体模式或权重绘制模式，由骨架变形且骨架有已选的形变骨骼。骨骼在权重绘制模式下点选，此时骨架也须被选中；`进入权重绘制` 会完成这些设置。
 
 ### 6. NumPy/GPU 说明
 
