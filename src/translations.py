@@ -84,6 +84,7 @@ _ZH_HANS: dict[tuple[str, str], str] = {
           "0 = fully straight, 1 = full spline curvature."):
         "表面轮廓在直线（线性）与曲线（样条）之间的混合程度。0 = 完全直线，1 = 完整样条曲率。",
     ("*", "Ribbon Width"):              "带状宽度",
+    ("*", "Ribbon Roll"):               "带状扭转",
     ("*", "Gap Factor"):                "间隙系数",
     ("*", "Bridge Filter"):             "桥接过滤",
     ("*", "Weight Radius"):             "权重半径",
@@ -206,6 +207,11 @@ _ZH_HANS: dict[tuple[str, str], str] = {
 
     ("*", "Width of the ribbon mesh generated from a single bone chain"):
         "单条骨骼链生成的带状网格宽度",
+
+    ("*", "Turn each ribbon around its bones. At 0 the ribbon's width runs "
+          "along each bone's X axis. A positive angle turns it the same way "
+          "as a positive bone Roll in Edit Mode"):
+        "让每条带状网格绕其骨骼转动。为 0 时带状宽度沿每根骨骼的 X 轴方向。正角度与编辑模式中骨骼扭转（滚动）为正时的转动方向相同",
 
     ("*", "A gap larger than this multiple of the median inter-chain distance "
           "is treated as a strip boundary"):
