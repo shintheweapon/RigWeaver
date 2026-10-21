@@ -384,5 +384,45 @@ class ReachTest(unittest.TestCase):
                          'stale')
 
 
+class WeightPaintBonesTest(unittest.TestCase):
+    """Enter Weight Paint / Make Bones Selectable leaves the bones clickable."""
+
+    def setUp(self):
+        new_scene()
+        self.obj, self.armature = arm_rig()
+
+    def assert_bones_clickable(self):
+        self.assertEqual(self.obj.mode, 'WEIGHT_PAINT')
+        self.assertEqual(self.armature.mode, 'POSE')
+        self.assertEqual(bpy.context.view_layer.objects.active, self.obj)
+
+    def test_from_object_mode(self):
+        self.assertEqual(bpy.ops.rig_weaver.weight_paint_bones(), {'FINISHED'})
+        self.assert_bones_clickable()
+
+    def test_from_weight_paint_without_the_armature(self):
+        bpy.ops.object.mode_set(mode='WEIGHT_PAINT')
+        self.assertEqual(self.armature.mode, 'OBJECT')
+        self.assertEqual(bpy.ops.rig_weaver.weight_paint_bones(), {'FINISHED'})
+        self.assert_bones_clickable()
+
+    def assert_refused(self):
+        with self.assertRaises(RuntimeError):
+            bpy.ops.rig_weaver.weight_paint_bones()
+        self.assertEqual(self.obj.mode, 'OBJECT')
+        self.assertEqual(self.armature.mode, 'OBJECT')
+
+    def test_hidden_armature(self):
+        self.armature.hide_set(True)
+        self.assertEqual(distribute_weights_ops.armature_problem(self.armature), 'HIDDEN')
+        self.assert_refused()
+
+    def test_unselectable_armature(self):
+        self.armature.hide_select = True
+        self.assertEqual(distribute_weights_ops.armature_problem(self.armature),
+                         'UNSELECTABLE')
+        self.assert_refused()
+
+
 if __name__ == '__main__':
     unittest.main()

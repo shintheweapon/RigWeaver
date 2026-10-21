@@ -13,10 +13,17 @@ PANEL_LABELS = (
     "Transfer Weights", "Requires Object Mode", "Enter Object Mode",
     "Connect to Child", "Requires Edit Mode", "Enter Edit Mode",
     "Remove Empty Groups", "Distribute Weights", "Requires Object Mode or Weight Paint",
-    "Selected Bones",
+    "Check Reach", "Enter Weight Paint", "Make Bones Selectable",
+    "The mesh has no armature", "Select the new bones in Weight Paint",
+    "The armature isn't selected", "The armature is hidden",
+    "The armature can't be selected", "Unhide it in the Outliner",
+    "Turn its selection on in the Outliner",
+    "Ctrl+click the new bones", "{source} → {count} bone(s)", "+{count} more",
+    "Settings changed: check again", "{reaching} of {total} bones reach source weight",
+    "{bone}: no source weight", "{bone}: needs Reach above {reach}",
 )
 COMMANDS = ("transfer_weights", "connect_to_child", "remove_empty_groups",
-            "distribute_weights")
+            "distribute_weights", "distribute_check_reach", "weight_paint_bones")
 
 
 def missing_translations():

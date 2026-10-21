@@ -398,22 +398,44 @@ _ZH_HANS: dict[tuple[str, str], str] = {
     # Distribute Weights
     # -----------------------------------------------------------------------
     ("*", "Distribute Weights"):            "分配权重",
-    # Command name in menus and search (Blender looks it up under "Operator")
+    # Command names in menus and search (Blender looks them up under "Operator")
     ("Operator", "Distribute Weights"):     "分配权重",
+    ("Operator", "Check Reach"):            "检查范围",
+    ("Operator", "Enter Weight Paint"):     "进入权重绘制",
     ("*", "Parent Bones"):                  "父骨骼",
     ("*", "Group"):                         "组",
     ("*", "Source Group"):                  "源顶点组",
-    ("*", "Keep"):                          "保留",
-    ("*", "Reach"):                         "范围",
-    ("*", "Selected Only"):                 "仅选中",
-    ("*", "Selected Bones"):                "选中的骨骼",
+    ("*", "Source Keeps"):                  "源保留",
+    ("*", "Reach (× Bone Length)"):         "范围（× 骨骼长度）",
+    ("*", "Only Selected Vertices"):        "仅选中的顶点",
     ("*", "Requires Object Mode or Weight Paint"): "需要物体模式或权重绘制模式",
+    ("*", "Check Reach"):                   "检查范围",
+    ("*", "Enter Weight Paint"):            "进入权重绘制",
+    ("*", "Make Bones Selectable"):         "使骨骼可选",
+
+    # Panel hints
+    ("*", "The mesh has no armature"):      "网格没有骨架",
+    ("*", "Select the new bones in Weight Paint"): "在权重绘制模式下选择新骨骼",
+    ("*", "The armature isn't selected"):   "骨架未被选中",
+    ("*", "The armature is hidden"):        "骨架已隐藏",
+    ("*", "The armature can't be selected"): "骨架不可选",
+    ("*", "Unhide it in the Outliner"):     "请在大纲视图中取消隐藏",
+    ("*", "Turn its selection on in the Outliner"): "请在大纲视图中开启其可选性",
+    ("*", "Ctrl+click the new bones"):      "按 Ctrl+点击 选择新骨骼",
+    ("*", "{source} → {count} bone(s)"):    "{source} → {count} 块骨骼",
+    ("*", "+{count} more"):                 "还有 {count} 项",
+    ("*", "Settings changed: check again"): "设置已更改：请重新检查",
+    ("*", "{reaching} of {total} bones reach source weight"):
+        "{total} 块骨骼中有 {reaching} 块能触及源权重",
+    ("*", "{bone}: no source weight"):      "{bone}：没有源权重",
+    ("*", "{bone}: needs Reach above {reach}"): "{bone}：范围需大于 {reach}",
 
     ("*", "Where the selected bones take their weight from"):
         "选中骨骼的权重来源",
 
-    ("*", "Each selected bone takes weight from its nearest unselected parent bone"):
-        "每块选中骨骼从离它最近的未选中父骨骼获取权重",
+    ("*", "Each selected bone takes weight from its nearest unselected parent "
+          "bone, e.g. sleeve bones from the forearm"):
+        "每块选中骨骼从离它最近的未选中父骨骼获取权重，例如袖子骨骼从前臂获取",
 
     ("*", "All selected bones take weight from one vertex group"):
         "所有选中骨骼从同一个顶点组获取权重",
@@ -421,20 +443,38 @@ _ZH_HANS: dict[tuple[str, str], str] = {
     ("*", "The vertex group the selected bones take weight from"):
         "选中骨骼获取权重的顶点组",
 
-    ("*", "The share of its weight the source keeps at a bone"):
-        "在骨骼处源保留的权重比例",
+    ("*", "How much of its weight the source bone keeps on vertices at a new "
+          "bone. 0.3 keeps 30% and moves 70%; 0 moves all of it; 1 moves nothing. "
+          "Further from the bones, less moves"):
+        "在新骨骼处的顶点上，源骨骼保留多少权重。0.3 表示保留 30%、移走 70%；0 表示全部移走；"
+        "1 表示不移动。离骨骼越远，移走的越少",
 
-    ("*", "How far each bone takes weight, as a multiple of its length. The "
-          "amount moved fades to nothing at that distance"):
-        "每块骨骼获取权重的距离，以骨骼长度的倍数表示。移动的权重在该距离处逐渐减为零",
+    ("*", "How far from each new bone vertices give it weight, as a multiple of "
+          "that bone's length. At 1.5, a 0.2 m bone reaches 0.3 m. Raise it when "
+          "a bone gets no weight; Check Reach shows how much"):
+        "每块新骨骼从多远的顶点获取权重，以该骨骼长度的倍数表示。为 1.5 时，0.2 m 的骨骼"
+        "可触及 0.3 m。骨骼没有得到权重时调大此值；“检查范围”会显示所需数值",
 
-    ("*", "Change only the selected vertices"):
-        "只修改选中的顶点",
+    ("*", "Change only the selected vertices (selected in Edit Mode, or with the "
+          "vertex selection mask in Weight Paint). Off: every vertex within reach"):
+        "只修改选中的顶点（在编辑模式中选择，或在权重绘制中用顶点选择遮罩选择）。"
+        "关闭时：修改范围内的所有顶点",
 
     ("*", "Move weight from a source group onto the selected bones of the mesh's "
           "armature, split by distance. The source keeps a share, and each vertex "
-          "keeps its total weight"):
-        "将源顶点组的权重按距离分配到网格骨架的选中骨骼上。源保留一部分权重，每个顶点的权重总和不变",
+          "keeps its total weight. Select the new bones in Weight Paint mode with "
+          "Ctrl+click"):
+        "将源顶点组的权重按距离分配到网格骨架的选中骨骼上。源保留一部分权重，每个顶点的权重总和不变。"
+        "在权重绘制模式下按 Ctrl+点击 选择新骨骼",
+
+    ("*", "For each selected bone, check whether vertices with source weight are "
+          "within its reach, and show the Reach a bone needs when they are not. "
+          "Changes nothing"):
+        "检查每块选中骨骼的范围内是否有带源权重的顶点，没有时显示该骨骼所需的范围。不做任何修改",
+
+    ("*", "Select the mesh's armature together with the mesh and enter Weight Paint, "
+          "so Ctrl+click selects bones"):
+        "同时选中网格的骨架和网格并进入权重绘制，以便按 Ctrl+点击 选择骨骼",
 }
 
 translations_dict: dict[str, dict] = {

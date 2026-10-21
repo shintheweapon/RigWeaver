@@ -23,7 +23,8 @@ from .weight_transfer_ops import _source_armatures
 
 SOURCE_ITEMS = [
     ('PARENT', "Parent Bones",
-     "Each selected bone takes weight from its nearest unselected parent bone"),
+     "Each selected bone takes weight from its nearest unselected parent "
+     "bone, e.g. sleeve bones from the forearm"),
     ('GROUP', "Group",
      "All selected bones take weight from one vertex group"),
 ]
@@ -267,7 +268,7 @@ def reach_report(mesh_obj: bpy.types.Object, armature: bpy.types.Object,
     return rows
 
 
-def _reach_text(needed: float) -> str:
+def reach_text(needed: float) -> str:
     """``needed`` rounded up to 2 decimal places, for messages."""
     return f"{math.ceil(needed * 100 - 1e-9) / 100:.2f}"
 
@@ -306,7 +307,7 @@ def nothing_moved_reason(counts: dict, rows: list[dict], keep: float,
     if needed is None:
         return "Every vertex with source weight is beyond reach."
     return ("Every vertex with source weight is beyond reach. "
-            f"Raise Reach above {_reach_text(needed)}.")
+            f"Raise Reach above {reach_text(needed)}.")
 
 
 def no_weight_note(row: dict, reach: float) -> str:
@@ -330,8 +331,41 @@ def no_weight_note(row: dict, reach: float) -> str:
     if row['needed'] is None:
         return f"no vertex has weight in '{row['source']}'"
     if row['needed'] >= reach:
-        return f"needs Reach above {_reach_text(row['needed'])}"
+        return f"needs Reach above {reach_text(row['needed'])}"
     return "no selected vertex within reach"
+
+
+# Why an armature's bones can't be clicked in Weight Paint, and the fix
+ARMATURE_PROBLEMS = {
+    'HIDDEN': "The armature is hidden",
+    'UNSELECTABLE': "The armature can't be selected",
+}
+ARMATURE_FIXES = {
+    'HIDDEN': "Unhide it in the Outliner",
+    'UNSELECTABLE': "Turn its selection on in the Outliner",
+}
+
+
+def armature_problem(armature: bpy.types.Object) -> str | None:
+    """
+    Check that an armature can be selected, so it can enter Pose Mode.
+
+    Parameters
+    ----------
+    armature : bpy.types.Object
+        The mesh's armature.
+
+    Returns
+    -------
+    str or None
+        ``'HIDDEN'`` when it is not visible, ``'UNSELECTABLE'`` when its
+        selection is disabled, or None when it can be selected.
+    """
+    if not armature.visible_get():
+        return 'HIDDEN'
+    if armature.hide_select:
+        return 'UNSELECTABLE'
+    return None
 
 
 # The last Check Reach result: {'key': what it was made with, 'rows': reach_report}
@@ -404,7 +438,8 @@ class RIG_WEAVER_OT_distribute_weights(Operator):
     bl_description = (
         "Move weight from a source group onto the selected bones of the mesh's "
         "armature, split by distance. The source keeps a share, and each vertex "
-        "keeps its total weight"
+        "keeps its total weight. Select the new bones in Weight Paint mode with "
+        "Ctrl+click"
     )
     bl_options = {'REGISTER', 'UNDO'}
 
@@ -419,21 +454,29 @@ class RIG_WEAVER_OT_distribute_weights(Operator):
         description="The vertex group the selected bones take weight from",
     )
     keep: FloatProperty(
-        name="Keep",
-        description="The share of its weight the source keeps at a bone",
+        name="Source Keeps",
+        description=(
+            "How much of its weight the source bone keeps on vertices at a new "
+            "bone. 0.3 keeps 30% and moves 70%; 0 moves all of it; 1 moves nothing. "
+            "Further from the bones, less moves"
+        ),
         default=0.3, min=0.0, max=1.0, subtype='FACTOR',
     )
     reach: FloatProperty(
-        name="Reach",
+        name="Reach (× Bone Length)",
         description=(
-            "How far each bone takes weight, as a multiple of its length. The "
-            "amount moved fades to nothing at that distance"
+            "How far from each new bone vertices give it weight, as a multiple of "
+            "that bone's length. At 1.5, a 0.2 m bone reaches 0.3 m. Raise it when "
+            "a bone gets no weight; Check Reach shows how much"
         ),
         default=1.5, min=0.01, soft_max=5.0,
     )
     selected_only: BoolProperty(
-        name="Selected Only",
-        description="Change only the selected vertices",
+        name="Only Selected Vertices",
+        description=(
+            "Change only the selected vertices (selected in Edit Mode, or with the "
+            "vertex selection mask in Weight Paint). Off: every vertex within reach"
+        ),
         default=False,
     )
 
@@ -543,11 +586,50 @@ class RIG_WEAVER_OT_distribute_check_reach(Operator):
         return {'FINISHED'}
 
 
+class RIG_WEAVER_OT_weight_paint_bones(Operator):
+    """Enter Weight Paint with the mesh's armature selected, so bones can be clicked"""
+    bl_idname = "rig_weaver.weight_paint_bones"
+    bl_label = "Enter Weight Paint"
+    bl_description = (
+        "Select the mesh's armature together with the mesh and enter Weight Paint, "
+        "so Ctrl+click selects bones"
+    )
+    bl_options = {'REGISTER', 'UNDO'}
+
+    @classmethod
+    def poll(cls, context):
+        return RIG_WEAVER_OT_distribute_weights.poll(context)
+
+    def execute(self, context):
+        obj = context.object
+        armature = mesh_armature(obj)
+        if armature is None:
+            self.report({'ERROR'}, "RigWeaver: The mesh has no armature.")
+            return {'CANCELLED'}
+        problem = armature_problem(armature)
+        if problem:
+            self.report({'ERROR'},
+                        f"RigWeaver: {ARMATURE_PROBLEMS[problem]}. {ARMATURE_FIXES[problem]}.")
+            return {'CANCELLED'}
+        # Selecting the armature before entering Weight Paint puts it in Pose Mode
+        if obj.mode != 'OBJECT':
+            bpy.ops.object.mode_set(mode='OBJECT')
+        armature.select_set(True)
+        obj.select_set(True)
+        context.view_layer.objects.active = obj
+        bpy.ops.object.mode_set(mode='WEIGHT_PAINT')
+        return {'FINISHED'}
+
+
 # ---------------------------------------------------------------------------
 # Registration
 # ---------------------------------------------------------------------------
 
-classes = (RIG_WEAVER_OT_distribute_weights, RIG_WEAVER_OT_distribute_check_reach)
+classes = (
+    RIG_WEAVER_OT_distribute_weights,
+    RIG_WEAVER_OT_distribute_check_reach,
+    RIG_WEAVER_OT_weight_paint_bones,
+)
 
 
 def register():
