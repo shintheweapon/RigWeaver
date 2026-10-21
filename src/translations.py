@@ -85,6 +85,8 @@ _ZH_HANS: dict[tuple[str, str], str] = {
         "表面轮廓在直线（线性）与曲线（样条）之间的混合程度。0 = 完全直线，1 = 完整样条曲率。",
     ("*", "Ribbon Width"):              "带状宽度",
     ("*", "Ribbon Roll"):               "带状扭转",
+    ("*", "Extend Start"):              "起始延伸",
+    ("*", "Extend End"):                "末端延伸",
     ("*", "Gap Factor"):                "间隙系数",
     ("*", "Bridge Filter"):             "桥接过滤",
     ("*", "Weight Radius"):             "权重半径",
@@ -212,6 +214,14 @@ _ZH_HANS: dict[tuple[str, str], str] = {
           "along each bone's X axis. A positive angle turns it the same way "
           "as a positive bone Roll in Edit Mode"):
         "让每条带状网格绕其骨骼转动。为 0 时带状宽度沿每根骨骼的 X 轴方向。正角度与编辑模式中骨骼扭转（滚动）为正时的转动方向相同",
+
+    ("*", "Lengthen each ribbon past the first bone's head by this distance, "
+          "along that bone"):
+        "让每条带状网格沿第一根骨骼方向，越过其头部延长此距离",
+
+    ("*", "Lengthen each ribbon past the last bone's tail by this distance, "
+          "along that bone"):
+        "让每条带状网格沿最后一根骨骼方向，越过其尾端延长此距离",
 
     ("*", "A gap larger than this multiple of the median inter-chain distance "
           "is treated as a strip boundary"):

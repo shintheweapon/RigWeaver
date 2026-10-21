@@ -274,6 +274,126 @@ class RibbonRollTest(unittest.TestCase):
         self.assert_matches_bone_roll(obj, [0], math.radians(90))
 
 
+class RibbonExtendTest(unittest.TestCase):
+    """Extend Start and Extend End lengthen each ribbon along its end bones."""
+
+    SUBDIVISIONS = 2
+    BONES = 3
+
+    def setUp(self):
+        new_scene()
+        self.arm_obj = armature_with_chains(
+            [(0.3, 0.0, self.BONES), (0.6, 0.0, self.BONES)], location=(1, 2, 0),
+            rotation_z=math.radians(35), scale=0.5)
+
+    def select_chain(self, ci):
+        for bone in self.arm_obj.data.bones:
+            bone.select = bone.name.startswith(f"c{ci}_")
+
+    def ends(self, ci):
+        """World head and unit direction of the first bone, tail and direction of the last."""
+        matrix = self.arm_obj.matrix_world
+        first = self.arm_obj.data.bones[f"c{ci}_0"]
+        last = self.arm_obj.data.bones[f"c{ci}_{self.BONES - 1}"]
+        head, first_tail = matrix @ first.head_local, matrix @ first.tail_local
+        last_head, tail = matrix @ last.head_local, matrix @ last.tail_local
+        return head, (first_tail - head).normalized(), tail, (tail - last_head).normalized()
+
+    @staticmethod
+    def sections(obj):
+        """Return (centre, right minus left) per cross section."""
+        verts = [obj.matrix_world @ v.co for v in obj.data.vertices]
+        return [((r + l) / 2, r - l) for r, l in zip(verts[0::2], verts[1::2])]
+
+    def assert_extended(self, sections, ci, start, end):
+        sub = self.SUBDIVISIONS
+        self.assertEqual(len(sections), (self.BONES + 2) * sub + 1)
+        head, first_dir, tail, last_dir = self.ends(ci)
+        centres = [c for c, _ in sections]
+        for s in range(sub + 1):
+            # Start rows run evenly from the start point up to the first head
+            expected = head - first_dir * start * (1 - s / sub)
+            self.assertLess((centres[s] - expected).length, 1e-5)
+            # End rows run evenly from the last tail out to the end point
+            expected = tail + last_dir * end * (s / sub)
+            self.assertLess((centres[-1 - sub + s] - expected).length, 1e-5)
+
+    def test_single_chain(self):
+        self.select_chain(0)
+        obj = generate(mesh_mode='SURFACE', mesh_ribbon_extend_start=0.2,
+                       mesh_ribbon_extend_end=0.3,
+                       mesh_bone_subdivisions=self.SUBDIVISIONS, mesh_auto_rig=False)
+        self.assert_extended(self.sections(obj), 0, 0.2, 0.3)
+
+    def test_individual_chains(self):
+        obj = generate(mesh_mode='INDIVIDUAL', mesh_split_objects=False,
+                       mesh_ribbon_extend_start=0.2, mesh_ribbon_extend_end=0.3,
+                       mesh_bone_subdivisions=self.SUBDIVISIONS, mesh_auto_rig=False)
+        sections = self.sections(obj)
+        per_chain = (self.BONES + 2) * self.SUBDIVISIONS + 1
+        self.assertEqual(len(sections), 2 * per_chain)
+        # Chains come from a set, so match each ribbon to the nearest chain start
+        for n in range(2):
+            ribbon = sections[n * per_chain:(n + 1) * per_chain]
+            ci = min((0, 1), key=lambda c: (self.ends(c)[0] - ribbon[0][0]).length)
+            with self.subTest(chain=ci):
+                self.assert_extended(ribbon, ci, 0.2, 0.3)
+
+    def test_zero_adds_no_rows(self):
+        self.select_chain(0)
+        obj = generate(mesh_mode='SURFACE', mesh_ribbon_extend_start=0.0,
+                       mesh_ribbon_extend_end=0.0,
+                       mesh_bone_subdivisions=self.SUBDIVISIONS, mesh_auto_rig=False)
+        sections = self.sections(obj)
+        self.assertEqual(len(sections), self.BONES * self.SUBDIVISIONS + 1)
+        head, _, tail, _ = self.ends(0)
+        self.assertLess((sections[0][0] - head).length, 1e-5)
+        self.assertLess((sections[-1][0] - tail).length, 1e-5)
+
+    def test_extension_follows_ribbon_roll(self):
+        self.select_chain(0)
+        obj = generate(mesh_mode='SURFACE', mesh_ribbon_width=0.1,
+                       mesh_ribbon_roll=math.radians(90), mesh_ribbon_extend_start=0.2,
+                       mesh_ribbon_extend_end=0.3,
+                       mesh_bone_subdivisions=self.SUBDIVISIONS, mesh_auto_rig=False)
+        widths = [w for _, w in self.sections(obj)]
+        sub = self.SUBDIVISIONS
+        # The start rows share the first bone's width, the end rows the last bone's
+        for s in range(sub):
+            self.assertLess((widths[s] - widths[sub]).length, 1e-5)
+        for s in range(1, sub + 1):
+            self.assertLess((widths[-s] - widths[-sub - 1]).length, 1e-5)
+
+    def test_auto_rig_weights_extension_to_end_bones(self):
+        self.select_chain(0)
+        obj = generate(mesh_mode='SURFACE', mesh_ribbon_extend_start=0.2,
+                       mesh_ribbon_extend_end=0.3,
+                       mesh_bone_subdivisions=self.SUBDIVISIONS, mesh_auto_rig=True)
+        sub = self.SUBDIVISIONS
+        count = len(obj.data.vertices) // 2
+
+        def groups(section):
+            return {obj.vertex_groups[g.group].name
+                    for side in (0, 1) for g in obj.data.vertices[section * 2 + side].groups}
+        # The outermost rows are weighted to their end bone alone
+        self.assertEqual(groups(0), {"c0_0"})
+        self.assertEqual(groups(count - 1), {f"c0_{self.BONES - 1}"})
+        for s in range(sub):
+            self.assertIn("c0_0", groups(s))
+            self.assertIn(f"c0_{self.BONES - 1}", groups(count - 1 - s))
+
+    def test_preview_follows_extend_end(self):
+        self.select_chain(0)
+        props = bpy.context.scene.rig_weaver_props
+        props.mesh_mode = 'SURFACE'
+        props.mesh_bone_subdivisions = self.SUBDIVISIONS
+        self.assertEqual(bpy.ops.rig_weaver.preview_proxy_mesh(), {'FINISHED'})
+        props.mesh_ribbon_extend_start = 0.2
+        props.mesh_ribbon_extend_end = 0.3
+        obj = bpy.data.objects[mesh_gen_ops._PREVIEW_OBJ_NAME]
+        self.assert_extended(self.sections(obj), 0, 0.2, 0.3)
+
+
 class PreviewOutsidePoseTest(unittest.TestCase):
     """Leaving Pose Mode discards the proxy mesh preview."""
 
