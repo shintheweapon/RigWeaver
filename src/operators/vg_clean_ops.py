@@ -255,7 +255,8 @@ def _show_selection(context, armatures: list[bpy.types.Object]) -> tuple[str, li
     Switch to where the armatures' bone selection shows.
 
     From Object Mode, the armatures that can be selected enter Pose Mode
-    together (the first becomes active; the meshes stay selected). In Weight
+    together (the first becomes active; the meshes are deselected, so only the
+    armatures stay selected). In Weight
     Paint, the active mesh's armature is selected and Weight Paint entered
     again when that armature is not in Pose Mode yet.
 
@@ -280,6 +281,9 @@ def _show_selection(context, armatures: list[bpy.types.Object]) -> tuple[str, li
     if context.mode == 'OBJECT':
         if not showable:
             return "", notes
+        for obj in context.selected_objects:
+            if obj.type == 'MESH':
+                obj.select_set(False)
         for armature in showable:
             armature.select_set(True)
         context.view_layer.objects.active = showable[0]

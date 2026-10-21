@@ -237,7 +237,9 @@ class SelectUsedBonesTest(unittest.TestCase):
             self.assertEqual(bpy.context.object, self.armature)
             self.assertEqual(sorted(pb.name for pb in bpy.context.selected_pose_bones),
                              ["used", "used2"])
-            self.assertTrue(self.m1.select_get() and self.m2.select_get())
+            # The meshes are deselected, so only the armature shows as selected
+            self.assertEqual([obj.name for obj in bpy.context.selected_objects],
+                             [self.armature.name])
         finally:
             bpy.ops.object.mode_set(mode='OBJECT')
 
@@ -272,6 +274,8 @@ class SelectUsedBonesTest(unittest.TestCase):
         self.assertEqual(bpy.ops.rig_weaver.select_used_bones(), {'FINISHED'})
         self.assertEqual(bpy.context.mode, 'OBJECT')
         self.assertEqual(selected_bones(self.armature), ["used", "used2"])
+        # Nothing switched, so the meshes keep their selection
+        self.assertTrue(self.m1.select_get() and self.m2.select_get())
 
     def test_runs_in_weight_paint_mode(self):
         self.armature.select_set(True)
