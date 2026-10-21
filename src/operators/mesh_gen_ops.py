@@ -21,6 +21,8 @@ import bpy
 from bpy.app.handlers import persistent
 from bpy.types import Operator
 
+from .. import links
+
 try:
     import gpu
     from gpu_extras.batch import batch_for_shader
@@ -100,11 +102,12 @@ def _build_chains(selected: set) -> list[list]:
 
 def _world_chains(chains: list[list], matrix_world: Matrix) -> list[list]:
     """
-    Copy pose-bone chains into world space.
+    Copy pose-bone chains into world space, at the bones' rest positions.
 
-    Pose bone positions are in armature space; the generated mesh sits at the
+    Rest positions are in armature space; the generated mesh sits at the
     world origin, so every position the geometry code reads is moved into
-    world space here.
+    world space here. The rest pose is used whatever the current pose is, so
+    the proxy matches what the Armature modifier deforms from.
 
     Parameters
     ----------
@@ -117,7 +120,8 @@ def _world_chains(chains: list[list], matrix_world: Matrix) -> list[list]:
     -------
     list of list of types.SimpleNamespace
         The same chains, each bone with ``name``, ``parent``, ``head``,
-        ``tail`` (world positions) and ``x_axis`` (unit world direction).
+        ``tail`` (world rest positions) and ``x_axis`` (unit world direction
+        of the bone's rest X axis).
     """
     rotation = matrix_world.to_3x3()
     return [
@@ -125,9 +129,9 @@ def _world_chains(chains: list[list], matrix_world: Matrix) -> list[list]:
             SimpleNamespace(
                 name=pb.name,
                 parent=pb.parent,
-                head=matrix_world @ pb.head,
-                tail=matrix_world @ pb.tail,
-                x_axis=(rotation @ pb.x_axis).normalized(),
+                head=matrix_world @ pb.bone.head_local,
+                tail=matrix_world @ pb.bone.tail_local,
+                x_axis=(rotation @ pb.bone.matrix_local.col[0].xyz).normalized(),
             )
             for pb in chain
         ]
@@ -1084,7 +1088,7 @@ def _create_mesh_object(
     for coll in source_obj.users_collection:
         coll.objects.link(obj)
     obj.matrix_world = Matrix.Identity(4)
-    obj["rig_weaver_source"] = source_obj.name
+    links.set_link(obj, links.PROXY_SOURCE, source_obj)
     return obj
 
 
@@ -1128,8 +1132,26 @@ def _replace_mesh_data(
     verts: list[Vector],
     faces: list[tuple[int, ...]],
 ) -> None:
-    """Swap the geometry of an existing mesh object in-place, preserving the object."""
+    """
+    Swap the geometry of an existing mesh object in-place, preserving the object.
+
+    The new mesh keeps the old mesh's material slots and the object's vertex
+    group names (in order, with their locks). The groups come back empty: the
+    vertices are new, so old weights would land on the wrong vertices. Auto-Rig
+    then refills the bone groups by name; other groups, such as a cloth pin
+    group, stay for their modifiers and are repainted by hand.
+
+    Parameters
+    ----------
+    obj : bpy.types.Object
+        The proxy mesh object to update.
+    verts : list of mathutils.Vector
+        The new vertex positions.
+    faces : list of tuple of int
+        The new faces, as vertex indices.
+    """
     old_mesh = obj.data
+    groups = [(g.name, g.lock_weight) for g in obj.vertex_groups]
     new_mesh = bpy.data.meshes.new(old_mesh.name)
     new_mesh.from_pydata([v.to_tuple() for v in verts], [], faces)
     new_mesh.validate(verbose=False)
@@ -1139,10 +1161,13 @@ def _replace_mesh_data(
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(new_mesh)
     bm.free()
+    for material in old_mesh.materials:
+        new_mesh.materials.append(material)
     obj.data = new_mesh
     bpy.data.meshes.remove(old_mesh)
-    # Clear vertex groups so auto-rig re-assignment starts from a clean slate
     obj.vertex_groups.clear()
+    for name, locked in groups:
+        obj.vertex_groups.new(name=name).lock_weight = locked
 
 
 def _build_geometry(
@@ -1419,7 +1444,8 @@ class BONE_OT_update_mesh(Operator):
     bl_label = "Update Mesh"
     bl_description = (
         "Regenerate geometry of existing proxy mesh object(s) from this armature "
-        "using current settings and selected bones, preserving modifiers and transforms"
+        "using current settings and selected bones, preserving modifiers, transforms, "
+        "material slots and vertex group names (non-bone groups come back empty)"
     )
     bl_options = {'REGISTER', 'UNDO'}
 
@@ -1441,12 +1467,7 @@ class BONE_OT_update_mesh(Operator):
                 return False
         except AttributeError:
             pass
-        name = obj.name
-        return any(
-            o.get("rig_weaver_source") == name
-            for o in bpy.data.objects
-            if o.type == 'MESH'
-        )
+        return bool(links.linked_objects(obj, links.PROXY_SOURCE, 'MESH'))
 
     def execute(self, context):
         props = context.scene.rig_weaver_props
@@ -1468,10 +1489,10 @@ class BONE_OT_update_mesh(Operator):
         source_obj = context.object
         mode = props.mesh_mode
 
-        tagged = [
-            o for o in bpy.data.objects
-            if o.type == 'MESH' and o.get("rig_weaver_source") == source_obj.name
-        ]
+        tagged = links.linked_objects(source_obj, links.PROXY_SOURCE, 'MESH')
+        # Links written by an older RigWeaver hold a name; store a reference
+        for o in tagged:
+            links.set_link(o, links.PROXY_SOURCE, source_obj)
 
         # ------------------------------------------------------------------
         # INDIVIDUAL + Separate Objects → match by name, create if missing
@@ -1579,8 +1600,8 @@ def _draw_envelope_circles() -> None:
     """
     SpaceView3D POST_VIEW callback.
 
-    Draws three orthogonal wire circles at each selected pose bone's head and
-    tail in world space.  Radius = bone_length × mesh_envelope_factor, matching
+    Draws three orthogonal wire circles at each selected pose bone's rest head
+    and tail in world space.  Radius = bone_length × mesh_envelope_factor, matching
     the weight calculation in _assign_bone_vertex_groups exactly.
     """
     if not _GPU_AVAILABLE:
@@ -1607,8 +1628,8 @@ def _draw_envelope_circles() -> None:
     for pb in obj.pose.bones:
         if not pb.bone.select:
             continue
-        head_w = matrix @ pb.head
-        tail_w = matrix @ pb.tail
+        head_w = matrix @ pb.bone.head_local
+        tail_w = matrix @ pb.bone.tail_local
         r = (tail_w - head_w).length * factor
         if r < 1e-6:
             continue

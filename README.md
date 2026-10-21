@@ -61,12 +61,16 @@ Result:
    - longitudinal/lateral interpolation and resolution options
    - optional `Auto-Rig`, `Generate UVs`, `Subdivision Surface`
 4. Click `Preview` to iterate.
-5. Click `Generate Proxy Mesh` to commit, or `Update Mesh` to regenerate existing proxy.
+5. Click `Generate Proxy Mesh` to commit, or `Update Mesh` to regenerate existing proxy. Update Mesh keeps the
+   proxy's material slots and vertex group names; `Auto-Rig` refills the bone groups, and other groups (such as a cloth
+   pin group) come back empty for repainting, since the vertices are new.
 6. Click `Discard Preview` to remove wireframe preview manually.
 
 Result:
 
 - Generates low-poly proxy geometry for simulation or rig workflows.
+- The proxy follows the selected bones' rest pose, whatever pose the armature is in, so the Armature modifier deforms
+  it from the right shape.
 
 #### C. Generate Rig from Mesh (Mesh, Object Mode)
 
@@ -74,9 +78,10 @@ Result:
 2. In `RigWeaver > Generate Rig from Mesh`, set:
    - `Chains`
    - `Bones per Chain`
-   - `Up Axis` (`AUTO` requires NumPy)
+   - `Up Axis` (`AUTO` takes the mesh's main axis closest to vertical, so a short wide skirt still points up;
+     requires NumPy)
    - optional weights/parent options
-3. Click `Preview Rig`.
+3. Click `Preview Rig`. While it is on, the preview follows whichever mesh is active.
 4. Click `Generate Rig` or `Update Rig`.
 
 Result:
@@ -244,12 +249,13 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
    - 纵向/横向插值与分辨率
    - 可选 `自动绑定`、`生成UV`、`细分曲面`
 4. 点击 `预览` 反复预览。
-5. 点击 `生成简化网格` 提交，或 `更新网格` 更新现有网格。
+5. 点击 `生成简化网格` 提交，或 `更新网格` 更新现有网格。更新网格会保留材质槽和顶点组名称；`自动绑定` 会重新填充骨骼顶点组，其他顶点组（如布料固定组）因顶点已重建而被清空，需要重新绘制。
 6. 需要时点击 `退出预览` 手动退出线框预览。
 
 结果：
 
 - 生成用于模拟或绑定流程的低模简化网格。
+- 简化网格始终按所选骨骼的静止姿态生成，与骨架当前姿态无关，因此骨架修改器从正确的形状开始变形。
 
 #### C. 从网格生成绑定（网格对象，物体模式）
 
@@ -257,9 +263,9 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
 2. 在 `RigWeaver > 从网格生成绑定` 设置：
    - `骨骼链数量`
    - `每链骨骼数`
-   - `上方朝向轴`（自动模式需要 NumPy）
+   - `上方朝向轴`（自动模式取网格最接近竖直方向的主轴，短而宽的裙子也能正确朝上；需要 NumPy）
    - 自动权重/父子关系
-3. 点击 `预览绑定`。
+3. 点击 `预览绑定`。预览开启时，会跟随当前活动网格更新。
 4. 点击 `生成绑定` 或 `更新绑定`。
 
 结果：

@@ -299,10 +299,10 @@ class RigWeaverProperties(PropertyGroup):
         name="Up Axis",
         description=(
             "Axis that points from the bottom to the top of the garment. "
-            "AUTO detects the principal axis via PCA (requires NumPy)."
+            "AUTO takes the mesh's main axis closest to vertical, via PCA (requires NumPy)."
         ),
         items=[
-            ('AUTO', "Auto",  "Detect automatically via PCA (requires NumPy)"),
+            ('AUTO', "Auto",  "The mesh's main axis closest to vertical, via PCA (requires NumPy)"),
             ('+X',   "+X",    "World +X is up"),
             ('-X',   "-X",    "World -X is up"),
             ('+Y',   "+Y",    "World +Y is up"),

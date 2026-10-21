@@ -134,8 +134,9 @@ _ZH_HANS: dict[tuple[str, str], str] = {
         "RigWeaver：自然三次样条插值依赖 NumPy，但当前 Blender 版本未提供该模块。",
 
     ("*", "Regenerate geometry of existing proxy mesh object(s) from this armature "
-          "using current settings and selected bones, preserving modifiers and transforms"):
-        "使用当前设置和选中的骨骼，重新生成现有简化网格对象的几何体，并保留修改器和变换。",
+          "using current settings and selected bones, preserving modifiers, transforms, "
+          "material slots and vertex group names (non-bone groups come back empty)"):
+        "使用当前设置和选中的骨骼，重新生成现有简化网格对象的几何体，并保留修改器、变换、材质槽和顶点组名称（非骨骼顶点组会被清空）。",
 
         ("*", "Generate a wireframe preview of the proxy mesh shape. "
          "No rigging or modifiers are applied. Adjust settings and preview again "
@@ -313,8 +314,8 @@ _ZH_HANS: dict[tuple[str, str], str] = {
         "每条骨骼链的骨骼数量（由顶到底的细分数）",
 
     ("*", "Axis that points from the bottom to the top of the garment. "
-          "AUTO detects the principal axis via PCA (requires NumPy)."):
-        "从服装底部指向顶部的轴向。AUTO 模式通过 PCA 自动检测主轴（需要 NumPy）。",
+          "AUTO takes the mesh's main axis closest to vertical, via PCA (requires NumPy)."):
+        "从服装底部指向顶部的轴向。AUTO 模式通过 PCA 取网格最接近竖直方向的主轴（需要 NumPy）。",
 
     ("*", "Create one vertex group per bone and add an Armature modifier "
           "to the source mesh, making it immediately deform-ready."):
@@ -327,8 +328,8 @@ _ZH_HANS: dict[tuple[str, str], str] = {
     ("*", "Base name for the generated armature object and its bones"):
         "生成的骨架对象及其骨骼的词干名称",
 
-    ("*", "Detect automatically via PCA (requires NumPy)"):
-        "通过 PCA 自动检测（需要 NumPy）",
+    ("*", "The mesh's main axis closest to vertical, via PCA (requires NumPy)"):
+        "通过 PCA 取网格最接近竖直方向的主轴（需要 NumPy）",
 
     # -----------------------------------------------------------------------
     # Transfer Weights (terms Blender already translates use Blender's words)
