@@ -170,6 +170,20 @@ Result:
 
 When a bone gets no weight, the report says why: raise `Reach` above the value it names (`Check Reach` shows it before running), or untick `Only Selected Vertices` when no selected vertex has source weight.
 
+#### H. Bone Length (Armature, Edit Mode)
+
+1. Select an armature, enter Edit Mode and select the bones.
+2. In `RigWeaver > Bone Length`, choose:
+   - `Set Length`: every selected bone gets the same `Length` (default 0.1 m), or
+   - `Scale Length`: each selected bone's length is multiplied by `Factor` (default 0.5).
+3. Click `Set Bone Length`. `Adjust Last Operation` changes the value afterwards.
+
+Result:
+
+- Each selected bone keeps its head, direction and roll; its tail moves along the bone.
+- Children with Connected on are disconnected first, so they stay exactly where they are; unconnected children never move. A selected child keeps its head, so it no longer touches a parent whose length changed. `Connect to Child` can join bones again.
+- With the armature's X-Axis Mirror on, Blender also changes each bone's mirror bone (e.g. `arm.R` for `arm.L`); its connected children are disconnected too, and selecting both sides still scales each bone once.
+
 ### 4. GIF Walkthrough Slots (docs/media)
 
 #### Proxy Preview -> Generate Cycle
@@ -198,6 +212,7 @@ When a bone gets no weight, the report says why: raise `Reach` above the value i
 - `Remove Empty Groups`: one or more selected meshes, in Object Mode.
 - `Select Used Bones`: one or more selected meshes deformed by an armature, in Object Mode or Weight Paint mode.
 - `Connect to Child`: Armature in Edit Mode with selected bones.
+- `Bone Length`: Armature in Edit Mode with selected bones.
 - `Distribute Weights`: active object must be Mesh in Object Mode or Weight Paint mode, deformed by an armature with selected deform bones. Bones are clicked in Weight Paint with the armature also selected; `Enter Weight Paint` sets this up.
 
 ### 6. NumPy/GPU Notes
@@ -219,6 +234,7 @@ When a bone gets no weight, the report says why: raise `Reach` above the value i
 │  ├─ prefs.py
 │  ├─ translations.py
 │  ├─ operators/
+│  │  ├─ bone_length_ops.py
 │  │  ├─ connect_bones_ops.py
 │  │  ├─ distribute_weights_ops.py
 │  │  ├─ extract_ops.py
@@ -380,6 +396,20 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
 
 骨骼没有得到权重时，报告会说明原因：把 `范围` 调到它给出的数值以上（运行前可用 `检查范围` 查看），或者在没有选中顶点带源权重时取消勾选 `仅选中的顶点`。
 
+#### H. 骨骼长度（骨架对象，编辑模式）
+
+1. 选中骨架，进入编辑模式并选中骨骼。
+2. 在 `RigWeaver > 骨骼长度` 选择：
+   - `设置长度`：所有选中骨骼设为相同的 `长度`（默认 0.1 m），或
+   - `缩放长度`：每块选中骨骼的长度乘以 `系数`（默认 0.5）。
+3. 点击 `设置骨骼长度`。之后可在 `调整上一步操作` 中修改数值。
+
+结果：
+
+- 每块选中骨骼的头部、方向和扭转(滚动)保持不变，尾端沿骨骼方向移动。
+- 开启相连项的子骨骼会先关闭相连项，因此保持原位；未相连的子骨骼不会移动。选中的子骨骼保持头部位置，因此父骨骼长度改变后两者不再相接。可用 `连接到子骨骼` 重新连接。
+- 骨架开启 X 轴镜像时，Blender 会同时修改每块骨骼的镜像骨骼（如 `arm.L` 对应 `arm.R`）；其开启相连项的子骨骼也会关闭相连项；两侧都选中时每块骨骼只缩放一次。
+
 ### 4. GIF 演示
 
 将文件放入下列路径后，README 会自动显示。
@@ -408,6 +438,7 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
 - `顶点组选择`：网格对象，编辑模式或权重绘制模式。
 - `传递权重`：激活对象为网格，且在物体模式；源须是另一个由骨架变形的网格。
 - `连接到子骨骼`：骨架对象 + 编辑模式 + 已选骨骼。
+- `骨骼长度`：骨架对象 + 编辑模式 + 已选骨骼。
 - `选择已使用的骨骼`：选中一个或多个由骨架变形的网格，物体模式或权重绘制模式。
 - `分配权重`：激活对象为网格，在物体模式或权重绘制模式，由骨架变形且骨架有已选的形变骨骼。骨骼在权重绘制模式下点选，此时骨架也须被选中；`进入权重绘制` 会完成这些设置。
 
@@ -430,6 +461,7 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
 │  ├─ prefs.py
 │  ├─ translations.py
 │  ├─ operators/
+│  │  ├─ bone_length_ops.py
 │  │  ├─ connect_bones_ops.py
 │  │  ├─ distribute_weights_ops.py
 │  │  ├─ extract_ops.py

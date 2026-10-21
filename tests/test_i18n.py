@@ -21,11 +21,11 @@ PANEL_LABELS = (
     "Ctrl+click the new bones", "{source} → {count} bone(s)", "+{count} more",
     "Settings changed: check again", "{reaching} of {total} bones reach source weight",
     "{bone}: no source weight", "{bone}: needs Reach above {reach}",
-    "Select Used Bones",
+    "Select Used Bones", "Bone Length", "Set Bone Length",
 )
 COMMANDS = ("transfer_weights", "connect_to_child", "remove_empty_groups",
             "distribute_weights", "distribute_check_reach", "weight_paint_bones",
-            "select_used_bones")
+            "select_used_bones", "set_bone_length")
 
 
 def missing_translations():
@@ -50,7 +50,7 @@ def missing_translations():
             missing.append(f"{kind}: {text}")
 
     scene_options = [p for p in bpy.context.scene.rig_weaver_props.bl_rna.properties
-                     if p.identifier.startswith(('transfer_', 'clean_', 'distribute_'))]
+                     if p.identifier.startswith(('transfer_', 'clean_', 'distribute_', 'length_'))]
     preference_options = [p for p in prefs.RIG_WEAVER_preferences.bl_rna.properties
                           if p.identifier.startswith('connect_')]
     # Adjust Last Operation shows the commands' own options
