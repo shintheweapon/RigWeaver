@@ -333,6 +333,11 @@ class VIEW3D_PT_weight_transfer(Panel):
                 "object.mode_set", text=iface_("Enter Object Mode"),
                 icon='OBJECT_DATA',
             ).mode = 'OBJECT'
+            if obj.mode == 'WEIGHT_PAINT':
+                # Select Used Bones also works here
+                box.separator()
+                box.operator("rig_weaver.select_used_bones",
+                             text=iface_("Select Used Bones"), icon='BONE_DATA')
             return
 
         col = box.column()
@@ -354,6 +359,8 @@ class VIEW3D_PT_weight_transfer(Panel):
         box.prop(props, "clean_keep_used")
         box.operator("rig_weaver.remove_empty_groups",
                      text=iface_("Remove Empty Groups"), icon='GROUP_VERTEX')
+        box.operator("rig_weaver.select_used_bones",
+                     text=iface_("Select Used Bones"), icon='BONE_DATA')
 
     @staticmethod
     def _draw_distribute(box, props, obj):

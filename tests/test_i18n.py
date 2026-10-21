@@ -21,9 +21,11 @@ PANEL_LABELS = (
     "Ctrl+click the new bones", "{source} → {count} bone(s)", "+{count} more",
     "Settings changed: check again", "{reaching} of {total} bones reach source weight",
     "{bone}: no source weight", "{bone}: needs Reach above {reach}",
+    "Select Used Bones",
 )
 COMMANDS = ("transfer_weights", "connect_to_child", "remove_empty_groups",
-            "distribute_weights", "distribute_check_reach", "weight_paint_bones")
+            "distribute_weights", "distribute_check_reach", "weight_paint_bones",
+            "select_used_bones")
 
 
 def missing_translations():

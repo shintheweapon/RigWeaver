@@ -126,6 +126,15 @@ Result:
 
 - Every vertex group of the selected meshes in which no vertex has a weight above 0 is deleted, apart from the kept ones. Groups with a weight above 0 anywhere stay.
 
+Select Used Bones (in the same box; also shown in Weight Paint):
+
+1. Select one or more meshes (Object Mode or Weight Paint).
+2. Click `Select Used Bones`.
+
+Result:
+
+- In each armature that deforms the selected meshes, the bones with Deform on whose vertex group has a weight above 0 on any of those meshes are selected, and every other bone is deselected. The selection shows in Pose Mode, and in Weight Paint when the armature is selected too.
+
 #### F. Connect to Child (Armature, Edit Mode)
 
 1. Select an armature and enter Edit Mode.
@@ -187,6 +196,7 @@ When a bone gets no weight, the report says why: raise `Reach` above the value i
 - `Vertex Group Select`: Mesh in Edit Mode or Weight Paint Mode.
 - `Transfer Weights`: active object must be Mesh in Object Mode; the source must be another mesh deformed by an armature.
 - `Remove Empty Groups`: one or more selected meshes, in Object Mode.
+- `Select Used Bones`: one or more selected meshes deformed by an armature, in Object Mode or Weight Paint mode.
 - `Connect to Child`: Armature in Edit Mode with selected bones.
 - `Distribute Weights`: active object must be Mesh in Object Mode or Weight Paint mode, deformed by an armature with selected deform bones. Bones are clicked in Weight Paint with the armature also selected; `Enter Weight Paint` sets this up.
 
@@ -326,6 +336,15 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
 
 - 当前激活网格按组名获得源网格的形变骨骼权重（取自源网格的静止形状）。激活网格上的其他顶点组（如固定组）保持不变。
 
+选择已使用的骨骼（在同一面板中；权重绘制模式下也会显示）：
+
+1. 选中一个或多个网格（物体模式或权重绘制模式）。
+2. 点击 `选择已使用的骨骼`。
+
+结果：
+
+- 在变形所选网格的每个骨架中，顶点组在任一所选网格上有大于 0 的权重、且开启了形变的骨骼会被选中，其他骨骼全部取消选择。选择结果在姿态模式中可见；骨架也被选中时，在权重绘制模式中同样可见。
+
 #### F. 连接到子骨骼（骨架对象，编辑模式）
 
 1. 选中骨架并进入编辑模式。
@@ -389,6 +408,7 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
 - `顶点组选择`：网格对象，编辑模式或权重绘制模式。
 - `传递权重`：激活对象为网格，且在物体模式；源须是另一个由骨架变形的网格。
 - `连接到子骨骼`：骨架对象 + 编辑模式 + 已选骨骼。
+- `选择已使用的骨骼`：选中一个或多个由骨架变形的网格，物体模式或权重绘制模式。
 - `分配权重`：激活对象为网格，在物体模式或权重绘制模式，由骨架变形且骨架有已选的形变骨骼。骨骼在权重绘制模式下点选，此时骨架也须被选中；`进入权重绘制` 会完成这些设置。
 
 ### 6. NumPy/GPU 说明

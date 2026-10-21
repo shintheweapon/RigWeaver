@@ -1,16 +1,21 @@
 """
-Remove Empty Groups for RigWeaver: delete the vertex groups of the selected
-meshes that hold no weight.
+Remove Empty Groups and Select Used Bones for RigWeaver.
 
-A group is empty when no vertex has a weight above 0 in it: it has no
-vertices, or all of them are at 0. Locked groups, and groups that a modifier,
-physics or particle setting, shape key or Geometry Nodes attribute input names,
-can be kept even when empty.
+Remove Empty Groups deletes the vertex groups of the selected meshes that hold
+no weight. A group is empty when no vertex has a weight above 0 in it: it has
+no vertices, or all of them are at 0. Locked groups, and groups that a
+modifier, physics or particle setting, shape key or Geometry Nodes attribute
+input names, can be kept even when empty.
+
+Select Used Bones selects the deform bones whose groups hold weight on the
+selected meshes, and deselects the other bones of those armatures.
 """
 from __future__ import annotations
 
 import bpy
 from bpy.types import Operator
+
+from .weight_transfer_ops import _source_armatures
 
 
 # ---------------------------------------------------------------------------
@@ -125,6 +130,41 @@ def _selected_meshes(context) -> list[bpy.types.Object]:
     return [obj for obj in context.selected_objects if obj.type == 'MESH']
 
 
+def used_bones(meshes: list[bpy.types.Object]) -> dict[bpy.types.Object, set[str]]:
+    """
+    Find the deform bones whose vertex groups hold weight on the given meshes.
+
+    Parameters
+    ----------
+    meshes : list of bpy.types.Object
+        Mesh objects in Object Mode or Weight Paint mode.
+
+    Returns
+    -------
+    dict of bpy.types.Object to set of str
+        Each armature that deforms one of the meshes, to the names of its
+        bones with Deform on whose group has a weight above 0 on any of the
+        meshes it deforms. An armature with no such bone maps to an empty set.
+    """
+    used: dict[bpy.types.Object, set[str]] = {}
+    for obj in meshes:
+        names = {obj.vertex_groups[index].name
+                 for index, weight in group_max_weights(obj).items() if weight > 0.0}
+        for armature in _source_armatures(obj):
+            deform = {bone.name for bone in armature.data.bones if bone.use_deform}
+            used.setdefault(armature, set()).update(names & deform)
+    return used
+
+
+def _meshes_for_selection(context) -> list[bpy.types.Object]:
+    """The selected meshes, with the active object first when it is a mesh."""
+    meshes = _selected_meshes(context)
+    active = context.object
+    if active is not None and active.type == 'MESH' and active not in meshes:
+        meshes.insert(0, active)
+    return meshes
+
+
 # ---------------------------------------------------------------------------
 # Operator
 # ---------------------------------------------------------------------------
@@ -165,11 +205,45 @@ class RIG_WEAVER_OT_remove_empty_groups(Operator):
         return {'FINISHED'}
 
 
+class RIG_WEAVER_OT_select_used_bones(Operator):
+    """Select the deform bones whose vertex groups hold weight on the selected meshes"""
+    bl_idname = "rig_weaver.select_used_bones"
+    bl_label = "Select Used Bones"
+    bl_description = (
+        "Select the deform bones whose vertex groups have a weight above 0 on the "
+        "selected meshes, and deselect the other bones of their armatures"
+    )
+    bl_options = {'REGISTER', 'UNDO'}
+
+    @classmethod
+    def poll(cls, context):
+        return (context.mode in ('OBJECT', 'PAINT_WEIGHT')
+                and bool(_meshes_for_selection(context)))
+
+    def execute(self, context):
+        used = used_bones(_meshes_for_selection(context))
+        if not used:
+            self.report({'WARNING'}, "RigWeaver: No selected mesh has an armature.")
+            return {'CANCELLED'}
+        if not any(used.values()):
+            self.report({'WARNING'},
+                        "RigWeaver: No vertex group with weight matches a deform bone.")
+            return {'CANCELLED'}
+
+        for armature, names in used.items():
+            for bone in armature.data.bones:
+                bone.select = bone.name in names
+                bone.select_head = bone.select_tail = bone.select
+        summary = ", ".join(f"{len(names)} in '{armature.name}'" for armature, names in used.items())
+        self.report({'INFO'}, f"RigWeaver: Selected used deform bones: {summary}.")
+        return {'FINISHED'}
+
+
 # ---------------------------------------------------------------------------
 # Registration
 # ---------------------------------------------------------------------------
 
-classes = (RIG_WEAVER_OT_remove_empty_groups,)
+classes = (RIG_WEAVER_OT_remove_empty_groups, RIG_WEAVER_OT_select_used_bones)
 
 
 def register():

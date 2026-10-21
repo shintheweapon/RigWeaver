@@ -167,5 +167,100 @@ class SelectionTest(unittest.TestCase):
             bpy.ops.object.mode_set(mode='OBJECT')
 
 
+def rig_with_meshes():
+    """
+    Add an armature with bones ``used``, ``zero``, ``nondeform``, ``other``
+    and ``used2``, and two cubes it deforms:
+
+    - ``M1``: ``used`` at 0.5, ``zero`` at 0, ``nondeform`` at 1 (that bone has
+      Deform off);
+    - ``M2``: ``used2`` at 0.2.
+
+    Returns
+    -------
+    tuple of (bpy.types.Object, bpy.types.Object, bpy.types.Object)
+        The armature, M1 and M2. Both meshes are selected, M1 is active, and
+        the bone ``other`` starts selected.
+    """
+    data = bpy.data.armatures.new("Arm")
+    armature = bpy.data.objects.new("Arm", data)
+    bpy.context.scene.collection.objects.link(armature)
+    bpy.context.view_layer.objects.active = armature
+    bpy.ops.object.mode_set(mode='EDIT')
+    for i, name in enumerate(("used", "zero", "nondeform", "other", "used2")):
+        bone = data.edit_bones.new(name)
+        bone.head, bone.tail = (i, 0, 0), (i, 0, 1)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    data.bones["nondeform"].use_deform = False
+    for bone in data.bones:
+        bone.select = bone.name == "other"
+    meshes = []
+    for name, groups in (("M1", {"used": 0.5, "zero": 0.0, "nondeform": 1.0}),
+                         ("M2", {"used2": 0.2})):
+        bpy.ops.mesh.primitive_cube_add()
+        obj = bpy.context.object
+        obj.name = name
+        obj.modifiers.new("Armature", 'ARMATURE').object = armature
+        for group, weight in groups.items():
+            obj.vertex_groups.new(name=group).add([0], weight, 'REPLACE')
+        meshes.append(obj)
+    for obj in bpy.context.view_layer.objects:
+        obj.select_set(obj in meshes)
+    bpy.context.view_layer.objects.active = meshes[0]
+    return armature, meshes[0], meshes[1]
+
+
+def selected_bones(armature):
+    return sorted(bone.name for bone in armature.data.bones if bone.select)
+
+
+class SelectUsedBonesTest(unittest.TestCase):
+
+    def setUp(self):
+        new_scene()
+        self.armature, self.m1, self.m2 = rig_with_meshes()
+
+    def test_bones_of_every_selected_mesh_are_selected_and_others_deselected(self):
+        # zero (weight 0), nondeform (Deform off) and other (was selected) end unselected
+        self.assertEqual(bpy.ops.rig_weaver.select_used_bones(), {'FINISHED'})
+        self.assertEqual(selected_bones(self.armature), ["used", "used2"])
+
+    def test_only_the_selected_meshes_count(self):
+        self.m2.select_set(False)
+        bpy.ops.rig_weaver.select_used_bones()
+        self.assertEqual(selected_bones(self.armature), ["used"])
+
+    def test_selection_shows_in_pose_mode(self):
+        bpy.ops.rig_weaver.select_used_bones()
+        bpy.context.view_layer.objects.active = self.armature
+        bpy.ops.object.mode_set(mode='POSE')
+        try:
+            self.assertEqual(sorted(pb.name for pb in bpy.context.selected_pose_bones),
+                             ["used", "used2"])
+        finally:
+            bpy.ops.object.mode_set(mode='OBJECT')
+
+    def test_runs_in_weight_paint_mode(self):
+        self.armature.select_set(True)
+        bpy.ops.object.mode_set(mode='WEIGHT_PAINT')
+        try:
+            self.assertEqual(bpy.ops.rig_weaver.select_used_bones(), {'FINISHED'})
+            self.assertEqual(selected_bones(self.armature), ["used", "used2"])
+        finally:
+            bpy.ops.object.mode_set(mode='OBJECT')
+
+    def test_mesh_without_armature_changes_nothing(self):
+        for obj in (self.m1, self.m2):
+            obj.modifiers.clear()
+        self.assertEqual(bpy.ops.rig_weaver.select_used_bones(), {'CANCELLED'})
+        self.assertEqual(selected_bones(self.armature), ["other"])
+
+    def test_no_used_deform_bone_changes_nothing(self):
+        self.m2.select_set(False)
+        self.m1.vertex_groups["used"].add([0], 0.0, 'REPLACE')
+        self.assertEqual(bpy.ops.rig_weaver.select_used_bones(), {'CANCELLED'})
+        self.assertEqual(selected_bones(self.armature), ["other"])
+
+
 if __name__ == '__main__':
     unittest.main()

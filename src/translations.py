@@ -395,6 +395,14 @@ _ZH_HANS: dict[tuple[str, str], str] = {
           "particle setting, shape key or Geometry Nodes attribute input names"):
         "“移除空顶点组”保留被修改器、布料、软体或粒子设置、形态键或几何节点属性输入引用的组",
 
+    # Select Used Bones
+    ("*", "Select Used Bones"):             "选择已使用的骨骼",
+    ("Operator", "Select Used Bones"):      "选择已使用的骨骼",
+
+    ("*", "Select the deform bones whose vertex groups have a weight above 0 on the "
+          "selected meshes, and deselect the other bones of their armatures"):
+        "选择在所选网格上顶点组权重大于 0 的形变骨骼，并取消选择其骨架中的其他骨骼",
+
     # -----------------------------------------------------------------------
     # Distribute Weights
     # -----------------------------------------------------------------------
