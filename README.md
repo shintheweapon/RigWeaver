@@ -133,7 +133,7 @@ Select Used Bones (in the same box; also shown in Weight Paint):
 
 Result:
 
-- In each armature that deforms the selected meshes, the bones with Deform on whose vertex group has a weight above 0 on any of those meshes are selected, and every other bone is deselected. From Object Mode it then switches those armatures to Pose Mode, where the selection shows; in Weight Paint it selects the armature too (as `Make Bones Selectable` does), so the selected bones show there. An armature that is hidden or cannot be selected keeps its new bone selection, and the report says how to fix it.
+- In each armature that deforms the selected meshes, the bones with Deform on whose vertex group has a weight above 0 on any of those meshes are selected, and every other bone is deselected. From Object Mode it then switches those armatures to Pose Mode, where the selection shows, and deselects the meshes, so only the armatures stay selected; in Weight Paint it selects the armature too (as `Make Bones Selectable` does), so the selected bones show there. An armature that is hidden or cannot be selected keeps its new bone selection, and the report says how to fix it.
 
 #### F. Connect to Child (Armature, Edit Mode)
 
@@ -343,7 +343,7 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
 
 结果：
 
-- 在变形所选网格的每个骨架中，顶点组在任一所选网格上有大于 0 的权重、且开启了形变的骨骼会被选中，其他骨骼全部取消选择。在物体模式下，随后会把这些骨架切换到姿态模式以显示选择结果；在权重绘制模式下会同时选中骨架（与 `使骨骼可选` 相同），使选中的骨骼可见。骨架被隐藏或不可选时，其骨骼仍会被选中，报告会说明如何处理。
+- 在变形所选网格的每个骨架中，顶点组在任一所选网格上有大于 0 的权重、且开启了形变的骨骼会被选中，其他骨骼全部取消选择。在物体模式下，随后会把这些骨架切换到姿态模式以显示选择结果，并取消选择网格，只保留骨架的选中状态；在权重绘制模式下会同时选中骨架（与 `使骨骼可选` 相同），使选中的骨骼可见。骨架被隐藏或不可选时，其骨骼仍会被选中，报告会说明如何处理。
 
 #### F. 连接到子骨骼（骨架对象，编辑模式）
 
