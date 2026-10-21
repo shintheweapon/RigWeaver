@@ -15,6 +15,9 @@ from __future__ import annotations
 import bpy
 from bpy.types import Operator
 
+from .distribute_weights_ops import (
+    ARMATURE_FIXES, ARMATURE_PROBLEMS, armature_problem, enter_weight_paint_with,
+)
 from .weight_transfer_ops import _source_armatures
 
 
@@ -211,7 +214,9 @@ class RIG_WEAVER_OT_select_used_bones(Operator):
     bl_label = "Select Used Bones"
     bl_description = (
         "Select the deform bones whose vertex groups have a weight above 0 on the "
-        "selected meshes, and deselect the other bones of their armatures"
+        "selected meshes, and deselect the other bones of their armatures. From "
+        "Object Mode it switches the armature to Pose Mode; in Weight Paint it also "
+        "selects the armature, so the selected bones show"
     )
     bl_options = {'REGISTER', 'UNDO'}
 
@@ -235,8 +240,60 @@ class RIG_WEAVER_OT_select_used_bones(Operator):
                 bone.select = bone.name in names
                 bone.select_head = bone.select_tail = bone.select
         summary = ", ".join(f"{len(names)} in '{armature.name}'" for armature, names in used.items())
-        self.report({'INFO'}, f"RigWeaver: Selected used deform bones: {summary}.")
+        shown, problems = _show_selection(context, list(used))
+        message = " ".join(part for part in (
+            f"RigWeaver: Selected used deform bones: {summary}.", shown, *problems) if part)
+        if problems:
+            self.report({'WARNING'}, message)
+        else:
+            self.report({'INFO'}, message)
         return {'FINISHED'}
+
+
+def _show_selection(context, armatures: list[bpy.types.Object]) -> tuple[str, list[str]]:
+    """
+    Switch to where the armatures' bone selection shows.
+
+    From Object Mode, the armatures that can be selected enter Pose Mode
+    together (the first becomes active; the meshes stay selected). In Weight
+    Paint, the active mesh's armature is selected and Weight Paint entered
+    again when that armature is not in Pose Mode yet.
+
+    Parameters
+    ----------
+    context : bpy.types.Context
+        The current context, in Object Mode or Weight Paint.
+    armatures : list of bpy.types.Object
+        The armatures whose bones were selected.
+
+    Returns
+    -------
+    tuple of (str, list of str)
+        A sentence saying where the selection shows, and one sentence for each
+        armature that cannot be selected (hidden, or selection disabled).
+    """
+    problems = {armature: armature_problem(armature) for armature in armatures}
+    notes = [f"'{armature.name}': {ARMATURE_PROBLEMS[problem]}. {ARMATURE_FIXES[problem]}."
+             for armature, problem in problems.items() if problem]
+    showable = [armature for armature in armatures if not problems[armature]]
+
+    if context.mode == 'OBJECT':
+        if not showable:
+            return "", notes
+        for armature in showable:
+            armature.select_set(True)
+        context.view_layer.objects.active = showable[0]
+        bpy.ops.object.mode_set(mode='POSE')
+        return "Showing them in Pose Mode.", notes
+
+    # Weight Paint: the active mesh's armature has to be in Pose Mode
+    obj = context.object
+    own = [armature for armature in _source_armatures(obj) if armature in armatures]
+    if not own or own[0] not in showable:
+        return "", notes
+    if own[0].mode != 'POSE':
+        enter_weight_paint_with(context, obj, own[0])
+    return "Showing them in Weight Paint.", notes
 
 
 # ---------------------------------------------------------------------------

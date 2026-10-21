@@ -230,15 +230,48 @@ class SelectUsedBonesTest(unittest.TestCase):
         bpy.ops.rig_weaver.select_used_bones()
         self.assertEqual(selected_bones(self.armature), ["used"])
 
-    def test_selection_shows_in_pose_mode(self):
+    def test_object_mode_switches_to_pose_mode(self):
         bpy.ops.rig_weaver.select_used_bones()
-        bpy.context.view_layer.objects.active = self.armature
-        bpy.ops.object.mode_set(mode='POSE')
         try:
+            self.assertEqual(bpy.context.mode, 'POSE')
+            self.assertEqual(bpy.context.object, self.armature)
             self.assertEqual(sorted(pb.name for pb in bpy.context.selected_pose_bones),
                              ["used", "used2"])
+            self.assertTrue(self.m1.select_get() and self.m2.select_get())
         finally:
             bpy.ops.object.mode_set(mode='OBJECT')
+
+    def test_every_armature_enters_pose_mode(self):
+        bpy.ops.object.armature_add(location=(0, 3, 0))
+        second = bpy.context.object
+        second.data.bones["Bone"].name = "used2"
+        self.m2.modifiers[0].object = second
+        bpy.ops.object.mode_set(mode='OBJECT')
+        for obj in bpy.context.view_layer.objects:
+            obj.select_set(obj in (self.m1, self.m2))
+        bpy.context.view_layer.objects.active = self.m1
+        bpy.ops.rig_weaver.select_used_bones()
+        try:
+            self.assertEqual((self.armature.mode, second.mode), ('POSE', 'POSE'))
+        finally:
+            bpy.ops.object.mode_set(mode='OBJECT')
+
+    def test_weight_paint_without_the_armature_makes_its_bones_show(self):
+        bpy.ops.object.mode_set(mode='WEIGHT_PAINT')
+        self.assertEqual(self.armature.mode, 'OBJECT')
+        try:
+            self.assertEqual(bpy.ops.rig_weaver.select_used_bones(), {'FINISHED'})
+            self.assertEqual(self.m1.mode, 'WEIGHT_PAINT')
+            self.assertEqual(self.armature.mode, 'POSE')
+            self.assertEqual(selected_bones(self.armature), ["used", "used2"])
+        finally:
+            bpy.ops.object.mode_set(mode='OBJECT')
+
+    def test_hidden_armature_bones_are_selected_but_mode_stays(self):
+        self.armature.hide_set(True)
+        self.assertEqual(bpy.ops.rig_weaver.select_used_bones(), {'FINISHED'})
+        self.assertEqual(bpy.context.mode, 'OBJECT')
+        self.assertEqual(selected_bones(self.armature), ["used", "used2"])
 
     def test_runs_in_weight_paint_mode(self):
         self.armature.select_set(True)

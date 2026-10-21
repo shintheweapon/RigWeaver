@@ -400,8 +400,18 @@ _ZH_HANS: dict[tuple[str, str], str] = {
     ("Operator", "Select Used Bones"):      "选择已使用的骨骼",
 
     ("*", "Select the deform bones whose vertex groups have a weight above 0 on the "
-          "selected meshes, and deselect the other bones of their armatures"):
-        "选择在所选网格上顶点组权重大于 0 的形变骨骼，并取消选择其骨架中的其他骨骼",
+          "selected meshes, and deselect the other bones of their armatures. From "
+          "Object Mode it switches the armature to Pose Mode; in Weight Paint it also "
+          "selects the armature, so the selected bones show"):
+        "选择在所选网格上顶点组权重大于 0 的形变骨骼，并取消选择其骨架中的其他骨骼。"
+        "在物体模式下会把骨架切换到姿态模式；在权重绘制模式下会同时选中骨架，以便显示选中的骨骼",
+    # Tooltips of commands are looked up under "Operator" too
+    ("Operator", "Select the deform bones whose vertex groups have a weight above 0 on the "
+                 "selected meshes, and deselect the other bones of their armatures. From "
+                 "Object Mode it switches the armature to Pose Mode; in Weight Paint it also "
+                 "selects the armature, so the selected bones show"):
+        "选择在所选网格上顶点组权重大于 0 的形变骨骼，并取消选择其骨架中的其他骨骼。"
+        "在物体模式下会把骨架切换到姿态模式；在权重绘制模式下会同时选中骨架，以便显示选中的骨骼",
 
     # -----------------------------------------------------------------------
     # Distribute Weights

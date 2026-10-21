@@ -90,6 +90,13 @@ class ChineseTests(unittest.TestCase):
     def test_new_texts_have_chinese(self):
         self.assertEqual(missing_translations(), [])
 
+    def test_select_used_bones_tooltip_in_its_own_context(self):
+        # Blender translates a command's tooltip in the command's translation
+        # context ("Operator"), not the default one
+        rna = bpy.ops.rig_weaver.select_used_bones.get_rna_type()
+        tip = bpy.app.translations.pgettext_tip(rna.description, rna.translation_context)
+        self.assertNotEqual(tip, rna.description)
+
 
 if __name__ == '__main__':
     unittest.main()
