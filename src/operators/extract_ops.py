@@ -10,6 +10,7 @@ skeleton; run Analyze afterward to get BoneUtil_* collections on it.
 """
 from __future__ import annotations
 import json
+import math
 
 import bpy
 from bpy.props import (
@@ -188,6 +189,19 @@ class RigWeaverProperties(PropertyGroup):
         min=0.001,
         soft_max=1.0,
         unit='LENGTH',
+        update=_on_mesh_prop_update,
+    )
+    mesh_ribbon_roll: FloatProperty(
+        name="Ribbon Roll",
+        description=(
+            "Turn each ribbon around its bones. At 0 the ribbon's width runs "
+            "along each bone's X axis. A positive angle turns it the same way "
+            "as a positive bone Roll in Edit Mode"
+        ),
+        default=0.0,
+        min=-math.pi,
+        max=math.pi,
+        subtype='ANGLE',
         update=_on_mesh_prop_update,
     )
     mesh_strip_gap_factor: FloatProperty(

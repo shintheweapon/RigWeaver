@@ -134,9 +134,10 @@ class VIEW3D_PT_rig_weaver(Panel):
                 else:
                     box.prop(props, "mesh_bone_subdivisions")
 
-                # Ribbon width — not used in TREE mode
+                # Ribbon width and roll: not used in TREE mode
                 if mesh_mode != 'TREE':
                     box.prop(props, "mesh_ribbon_width")
+                    box.prop(props, "mesh_ribbon_roll")
 
                 # Output options — compact two-column toggle row
                 row = box.row(align=True)

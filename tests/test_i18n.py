@@ -50,7 +50,8 @@ def missing_translations():
             missing.append(f"{kind}: {text}")
 
     scene_options = [p for p in bpy.context.scene.rig_weaver_props.bl_rna.properties
-                     if p.identifier.startswith(('transfer_', 'clean_', 'distribute_', 'length_'))]
+                     if p.identifier.startswith(('transfer_', 'clean_', 'distribute_', 'length_',
+                                                   'mesh_ribbon_'))]
     preference_options = [p for p in prefs.RIG_WEAVER_preferences.bl_rna.properties
                           if p.identifier.startswith('connect_')]
     # Adjust Last Operation shows the commands' own options

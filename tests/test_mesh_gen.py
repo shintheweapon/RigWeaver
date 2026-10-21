@@ -169,6 +169,111 @@ class RestPoseTest(unittest.TestCase):
             self.assertAlmostEqual((to_local @ (obj.matrix_world @ v.co)).y, 0.0, places=5)
 
 
+class RibbonRollTest(unittest.TestCase):
+    """Ribbon Roll turns each ribbon around its bones like a bone Roll."""
+
+    SUBDIVISIONS = 2
+
+    def setUp(self):
+        new_scene()
+        self.arm_obj = armature_with_chains(
+            [(0.3, 0.0, 3), (0.6, 0.2, 3)], location=(1, 2, 0),
+            rotation_z=math.radians(35), scale=0.5)
+        self.set_rolls(0.4)
+
+    def set_rolls(self, roll):
+        """Give every bone the same Edit Mode roll and select the chains again."""
+        bpy.context.view_layer.objects.active = self.arm_obj
+        bpy.ops.object.mode_set(mode='EDIT')
+        for eb in self.arm_obj.data.edit_bones:
+            eb.roll = roll
+        bpy.ops.object.mode_set(mode='POSE')
+        for bone in self.arm_obj.data.bones:
+            bone.select = bone.name != "root"
+
+    def chain_bones(self, ci):
+        return [self.arm_obj.data.bones[f"c{ci}_{i}"] for i in range(3)]
+
+    def world_x(self, bone):
+        return (self.arm_obj.matrix_world.to_3x3() @ bone.matrix_local.col[0].xyz).normalized()
+
+    def width_directions(self, obj, chain_ids):
+        """
+        Pair each cross section of the ribbons with the bone it belongs to.
+
+        Returns
+        -------
+        list of tuple
+            ``(bone name, unit right-minus-left direction, centre, width)``.
+        """
+        verts = [obj.matrix_world @ v.co for v in obj.data.vertices]
+        sections = list(zip(verts[0::2], verts[1::2]))
+        per_chain = 3 * self.SUBDIVISIONS + 1
+        result = []
+        for n, ci in enumerate(chain_ids):
+            bones = self.chain_bones(ci)
+            for k, (right, left) in enumerate(sections[n * per_chain:(n + 1) * per_chain]):
+                bone = bones[min(k // self.SUBDIVISIONS, len(bones) - 1)]
+                result.append((bone.name, (right - left).normalized(),
+                               (right + left) / 2, (right - left).length))
+        return result
+
+    def assert_matches_bone_roll(self, obj, chain_ids, roll):
+        # Oracle: the bones' own X axes after adding the same roll in Edit Mode
+        found = self.width_directions(obj, chain_ids)
+        self.set_rolls(0.4 + roll)
+        matrix = self.arm_obj.matrix_world
+        for name, direction, centre, width in found:
+            bone = self.arm_obj.data.bones[name]
+            self.assertLess((direction - self.world_x(bone)).length, 1e-5)
+            self.assertLess(mesh_gen_ops._distance_to_segment(
+                centre, matrix @ bone.head_local, matrix @ bone.tail_local), 1e-5)
+            self.assertAlmostEqual(width, 0.1, places=5)
+
+    def select_chain(self, ci):
+        for bone in self.arm_obj.data.bones:
+            bone.select = bone.name.startswith(f"c{ci}_")
+
+    def test_single_chain(self):
+        for degrees in (90, -45):
+            with self.subTest(roll=degrees):
+                self.set_rolls(0.4)
+                self.select_chain(0)
+                obj = generate(mesh_mode='SURFACE', mesh_ribbon_width=0.1,
+                               mesh_ribbon_roll=math.radians(degrees),
+                               mesh_bone_subdivisions=self.SUBDIVISIONS, mesh_auto_rig=False)
+                self.assert_matches_bone_roll(obj, [0], math.radians(degrees))
+
+    def test_individual_chains(self):
+        obj = generate(mesh_mode='INDIVIDUAL', mesh_split_objects=False, mesh_ribbon_width=0.1,
+                       mesh_ribbon_roll=math.radians(90),
+                       mesh_bone_subdivisions=self.SUBDIVISIONS, mesh_auto_rig=False)
+        # Chains come from a set, so find which chain each ribbon was built from
+        first = obj.matrix_world @ obj.data.vertices[0].co
+        order = sorted((0, 1), key=lambda ci: (
+            self.arm_obj.matrix_world @ self.chain_bones(ci)[0].head_local - first).length)
+        self.assert_matches_bone_roll(obj, order, math.radians(90))
+
+    def test_zero_roll_follows_bone_x(self):
+        self.select_chain(0)
+        obj = generate(mesh_mode='SURFACE', mesh_ribbon_width=0.1, mesh_ribbon_roll=0.0,
+                       mesh_bone_subdivisions=self.SUBDIVISIONS, mesh_auto_rig=False)
+        self.assert_matches_bone_roll(obj, [0], 0.0)
+
+    def test_preview_follows_roll(self):
+        self.select_chain(0)
+        props = bpy.context.scene.rig_weaver_props
+        props.mesh_mode = 'SURFACE'
+        props.mesh_ribbon_width = 0.1
+        props.mesh_ribbon_roll = 0.0
+        props.mesh_bone_subdivisions = self.SUBDIVISIONS
+        self.assertEqual(bpy.ops.rig_weaver.preview_proxy_mesh(), {'FINISHED'})
+        # Changing the setting redraws the open preview
+        props.mesh_ribbon_roll = math.radians(90)
+        obj = bpy.data.objects[mesh_gen_ops._PREVIEW_OBJ_NAME]
+        self.assert_matches_bone_roll(obj, [0], math.radians(90))
+
+
 class UpdateMeshKeepsTest(unittest.TestCase):
     """Update Mesh keeps the proxy's material slots and vertex group names."""
 
