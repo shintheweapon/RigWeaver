@@ -18,6 +18,8 @@ from bpy.props import (
 from bpy.types import Operator, PropertyGroup
 from mathutils import Vector
 
+from .bone_length_ops import MODE_ITEMS as LENGTH_MODE_ITEMS
+
 
 # ---------------------------------------------------------------------------
 # Properties
@@ -466,6 +468,28 @@ class RigWeaverProperties(PropertyGroup):
     # ── Connect to Child (Set Connected is an add-on preference, prefs.py) ──
     ui_expand_connect: BoolProperty(
         name="Connect to Child",
+        default=True,
+    )
+
+    # ── Bone Length (the panel passes these to the operator) ───────────────
+    length_mode: EnumProperty(
+        name="Mode",
+        description="Give every selected bone one length, or scale each bone's own length",
+        items=LENGTH_MODE_ITEMS,
+        default='SET',
+    )
+    length_value: FloatProperty(
+        name="Length",
+        description="The length every selected bone gets",
+        default=0.1, min=0.0001, subtype='DISTANCE', unit='LENGTH',
+    )
+    length_factor: FloatProperty(
+        name="Factor",
+        description="What each selected bone's length is multiplied by",
+        default=0.5, min=0.0001,
+    )
+    ui_expand_length: BoolProperty(
+        name="Bone Length",
         default=True,
     )
 

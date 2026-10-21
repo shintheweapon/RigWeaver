@@ -376,6 +376,34 @@ _ZH_HANS: dict[tuple[str, str], str] = {
         "“连接到子骨骼”将骨骼尾部移到子骨骼头部后，同时勾选子骨骼的“相连项”",
 
     # -----------------------------------------------------------------------
+    # Bone Length ("Set" alone is Blender's 开始, so the modes say "Length")
+    # -----------------------------------------------------------------------
+    ("*", "Bone Length"):                   "骨骼长度",
+    ("*", "Set Bone Length"):               "设置骨骼长度",
+    ("Operator", "Set Bone Length"):        "设置骨骼长度",
+    ("*", "Set Length"):                    "设置长度",
+    ("*", "Scale Length"):                  "缩放长度",
+
+    ("*", "Every selected bone gets the same length"):
+        "每块选中骨骼设为相同长度",
+
+    ("*", "Each selected bone's length is multiplied by the factor"):
+        "每块选中骨骼的长度乘以系数",
+
+    ("*", "Give every selected bone one length, or scale each bone's own length"):
+        "为所有选中骨骼设置同一长度，或按系数缩放每块骨骼自身的长度",
+
+    ("*", "The length every selected bone gets"):
+        "每块选中骨骼得到的长度",
+
+    ("*", "What each selected bone's length is multiplied by"):
+        "每块选中骨骼的长度所乘的系数",
+
+    ("*", "Change the length of the selected bones. Each bone keeps its head and "
+          "direction; connected children are disconnected first so they stay in place"):
+        "修改选中骨骼的长度。每块骨骼的头部和方向保持不变；开启相连项的子骨骼会先关闭相连项，以保持原位",
+
+    # -----------------------------------------------------------------------
     # Remove Empty Groups
     # -----------------------------------------------------------------------
     ("*", "Remove Empty Groups"):           "移除空顶点组",

@@ -210,6 +210,37 @@ class VIEW3D_PT_rig_weaver(Panel):
                 row.operator("rig_weaver.connect_to_child",
                              text=iface_("Connect to Child"), icon='CON_FOLLOWPATH')
 
+        # ── Bone Length ────────────────────────────────────────────────────
+        box = layout.box()
+        row = box.row()
+        row.prop(
+            props, "ui_expand_length",
+            icon='TRIA_DOWN' if props.ui_expand_length else 'TRIA_RIGHT',
+            icon_only=True, emboss=False,
+        )
+        row.label(text=iface_("Bone Length"), icon='DRIVER_DISTANCE')
+
+        if props.ui_expand_length:
+            if mode != 'EDIT':
+                box.label(text=iface_("Requires Edit Mode"), icon='INFO')
+                box.operator(
+                    "object.mode_set", text=iface_("Enter Edit Mode"),
+                    icon='EDITMODE_HLT',
+                ).mode = 'EDIT'
+            else:
+                box.row().prop(props, "length_mode", expand=True)
+                if props.length_mode == 'SET':
+                    box.prop(props, "length_value")
+                else:
+                    box.prop(props, "length_factor")
+                row = box.row()
+                row.scale_y = 1.3
+                op = row.operator("rig_weaver.set_bone_length",
+                                  text=iface_("Set Bone Length"), icon='DRIVER_DISTANCE')
+                op.mode = props.length_mode
+                op.length = props.length_value
+                op.factor = props.length_factor
+
 
 class VIEW3D_PT_rig_from_mesh(Panel):
     """RigWeaver — Generate a bone cage armature from the active mesh."""
