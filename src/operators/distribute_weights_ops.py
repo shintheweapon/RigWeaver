@@ -368,6 +368,31 @@ def armature_problem(armature: bpy.types.Object) -> str | None:
     return None
 
 
+def enter_weight_paint_with(context: bpy.types.Context, obj: bpy.types.Object,
+                            armature: bpy.types.Object) -> None:
+    """
+    Enter Weight Paint on a mesh with its armature selected too.
+
+    Selecting the armature before entering Weight Paint puts it in Pose Mode,
+    so its bones can be clicked and their selection shows.
+
+    Parameters
+    ----------
+    context : bpy.types.Context
+        The current context.
+    obj : bpy.types.Object
+        The mesh; it becomes active and ends in Weight Paint.
+    armature : bpy.types.Object
+        Its armature, which must pass :func:`armature_problem`.
+    """
+    if obj.mode != 'OBJECT':
+        bpy.ops.object.mode_set(mode='OBJECT')
+    armature.select_set(True)
+    obj.select_set(True)
+    context.view_layer.objects.active = obj
+    bpy.ops.object.mode_set(mode='WEIGHT_PAINT')
+
+
 # The last Check Reach result: {'key': what it was made with, 'rows': reach_report}
 _reach_check: dict = {}
 
@@ -611,13 +636,7 @@ class RIG_WEAVER_OT_weight_paint_bones(Operator):
             self.report({'ERROR'},
                         f"RigWeaver: {ARMATURE_PROBLEMS[problem]}. {ARMATURE_FIXES[problem]}.")
             return {'CANCELLED'}
-        # Selecting the armature before entering Weight Paint puts it in Pose Mode
-        if obj.mode != 'OBJECT':
-            bpy.ops.object.mode_set(mode='OBJECT')
-        armature.select_set(True)
-        obj.select_set(True)
-        context.view_layer.objects.active = obj
-        bpy.ops.object.mode_set(mode='WEIGHT_PAINT')
+        enter_weight_paint_with(context, obj, armature)
         return {'FINISHED'}
 
 

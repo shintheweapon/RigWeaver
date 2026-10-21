@@ -21,9 +21,11 @@ PANEL_LABELS = (
     "Ctrl+click the new bones", "{source} → {count} bone(s)", "+{count} more",
     "Settings changed: check again", "{reaching} of {total} bones reach source weight",
     "{bone}: no source weight", "{bone}: needs Reach above {reach}",
+    "Select Used Bones",
 )
 COMMANDS = ("transfer_weights", "connect_to_child", "remove_empty_groups",
-            "distribute_weights", "distribute_check_reach", "weight_paint_bones")
+            "distribute_weights", "distribute_check_reach", "weight_paint_bones",
+            "select_used_bones")
 
 
 def missing_translations():
@@ -87,6 +89,13 @@ class ChineseTests(unittest.TestCase):
 
     def test_new_texts_have_chinese(self):
         self.assertEqual(missing_translations(), [])
+
+    def test_select_used_bones_tooltip_in_its_own_context(self):
+        # Blender translates a command's tooltip in the command's translation
+        # context ("Operator"), not the default one
+        rna = bpy.ops.rig_weaver.select_used_bones.get_rna_type()
+        tip = bpy.app.translations.pgettext_tip(rna.description, rna.translation_context)
+        self.assertNotEqual(tip, rna.description)
 
 
 if __name__ == '__main__':

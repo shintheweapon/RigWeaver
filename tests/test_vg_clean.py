@@ -167,5 +167,133 @@ class SelectionTest(unittest.TestCase):
             bpy.ops.object.mode_set(mode='OBJECT')
 
 
+def rig_with_meshes():
+    """
+    Add an armature with bones ``used``, ``zero``, ``nondeform``, ``other``
+    and ``used2``, and two cubes it deforms:
+
+    - ``M1``: ``used`` at 0.5, ``zero`` at 0, ``nondeform`` at 1 (that bone has
+      Deform off);
+    - ``M2``: ``used2`` at 0.2.
+
+    Returns
+    -------
+    tuple of (bpy.types.Object, bpy.types.Object, bpy.types.Object)
+        The armature, M1 and M2. Both meshes are selected, M1 is active, and
+        the bone ``other`` starts selected.
+    """
+    data = bpy.data.armatures.new("Arm")
+    armature = bpy.data.objects.new("Arm", data)
+    bpy.context.scene.collection.objects.link(armature)
+    bpy.context.view_layer.objects.active = armature
+    bpy.ops.object.mode_set(mode='EDIT')
+    for i, name in enumerate(("used", "zero", "nondeform", "other", "used2")):
+        bone = data.edit_bones.new(name)
+        bone.head, bone.tail = (i, 0, 0), (i, 0, 1)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    data.bones["nondeform"].use_deform = False
+    for bone in data.bones:
+        bone.select = bone.name == "other"
+    meshes = []
+    for name, groups in (("M1", {"used": 0.5, "zero": 0.0, "nondeform": 1.0}),
+                         ("M2", {"used2": 0.2})):
+        bpy.ops.mesh.primitive_cube_add()
+        obj = bpy.context.object
+        obj.name = name
+        obj.modifiers.new("Armature", 'ARMATURE').object = armature
+        for group, weight in groups.items():
+            obj.vertex_groups.new(name=group).add([0], weight, 'REPLACE')
+        meshes.append(obj)
+    for obj in bpy.context.view_layer.objects:
+        obj.select_set(obj in meshes)
+    bpy.context.view_layer.objects.active = meshes[0]
+    return armature, meshes[0], meshes[1]
+
+
+def selected_bones(armature):
+    return sorted(bone.name for bone in armature.data.bones if bone.select)
+
+
+class SelectUsedBonesTest(unittest.TestCase):
+
+    def setUp(self):
+        new_scene()
+        self.armature, self.m1, self.m2 = rig_with_meshes()
+
+    def test_bones_of_every_selected_mesh_are_selected_and_others_deselected(self):
+        # zero (weight 0), nondeform (Deform off) and other (was selected) end unselected
+        self.assertEqual(bpy.ops.rig_weaver.select_used_bones(), {'FINISHED'})
+        self.assertEqual(selected_bones(self.armature), ["used", "used2"])
+
+    def test_only_the_selected_meshes_count(self):
+        self.m2.select_set(False)
+        bpy.ops.rig_weaver.select_used_bones()
+        self.assertEqual(selected_bones(self.armature), ["used"])
+
+    def test_object_mode_switches_to_pose_mode(self):
+        bpy.ops.rig_weaver.select_used_bones()
+        try:
+            self.assertEqual(bpy.context.mode, 'POSE')
+            self.assertEqual(bpy.context.object, self.armature)
+            self.assertEqual(sorted(pb.name for pb in bpy.context.selected_pose_bones),
+                             ["used", "used2"])
+            self.assertTrue(self.m1.select_get() and self.m2.select_get())
+        finally:
+            bpy.ops.object.mode_set(mode='OBJECT')
+
+    def test_every_armature_enters_pose_mode(self):
+        bpy.ops.object.armature_add(location=(0, 3, 0))
+        second = bpy.context.object
+        second.data.bones["Bone"].name = "used2"
+        self.m2.modifiers[0].object = second
+        bpy.ops.object.mode_set(mode='OBJECT')
+        for obj in bpy.context.view_layer.objects:
+            obj.select_set(obj in (self.m1, self.m2))
+        bpy.context.view_layer.objects.active = self.m1
+        bpy.ops.rig_weaver.select_used_bones()
+        try:
+            self.assertEqual((self.armature.mode, second.mode), ('POSE', 'POSE'))
+        finally:
+            bpy.ops.object.mode_set(mode='OBJECT')
+
+    def test_weight_paint_without_the_armature_makes_its_bones_show(self):
+        bpy.ops.object.mode_set(mode='WEIGHT_PAINT')
+        self.assertEqual(self.armature.mode, 'OBJECT')
+        try:
+            self.assertEqual(bpy.ops.rig_weaver.select_used_bones(), {'FINISHED'})
+            self.assertEqual(self.m1.mode, 'WEIGHT_PAINT')
+            self.assertEqual(self.armature.mode, 'POSE')
+            self.assertEqual(selected_bones(self.armature), ["used", "used2"])
+        finally:
+            bpy.ops.object.mode_set(mode='OBJECT')
+
+    def test_hidden_armature_bones_are_selected_but_mode_stays(self):
+        self.armature.hide_set(True)
+        self.assertEqual(bpy.ops.rig_weaver.select_used_bones(), {'FINISHED'})
+        self.assertEqual(bpy.context.mode, 'OBJECT')
+        self.assertEqual(selected_bones(self.armature), ["used", "used2"])
+
+    def test_runs_in_weight_paint_mode(self):
+        self.armature.select_set(True)
+        bpy.ops.object.mode_set(mode='WEIGHT_PAINT')
+        try:
+            self.assertEqual(bpy.ops.rig_weaver.select_used_bones(), {'FINISHED'})
+            self.assertEqual(selected_bones(self.armature), ["used", "used2"])
+        finally:
+            bpy.ops.object.mode_set(mode='OBJECT')
+
+    def test_mesh_without_armature_changes_nothing(self):
+        for obj in (self.m1, self.m2):
+            obj.modifiers.clear()
+        self.assertEqual(bpy.ops.rig_weaver.select_used_bones(), {'CANCELLED'})
+        self.assertEqual(selected_bones(self.armature), ["other"])
+
+    def test_no_used_deform_bone_changes_nothing(self):
+        self.m2.select_set(False)
+        self.m1.vertex_groups["used"].add([0], 0.0, 'REPLACE')
+        self.assertEqual(bpy.ops.rig_weaver.select_used_bones(), {'CANCELLED'})
+        self.assertEqual(selected_bones(self.armature), ["other"])
+
+
 if __name__ == '__main__':
     unittest.main()
