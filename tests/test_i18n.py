@@ -12,9 +12,18 @@ from src import prefs
 PANEL_LABELS = (
     "Transfer Weights", "Requires Object Mode", "Enter Object Mode",
     "Connect to Child", "Requires Edit Mode", "Enter Edit Mode",
-    "Remove Empty Groups",
+    "Remove Empty Groups", "Distribute Weights", "Requires Object Mode or Weight Paint",
+    "Check Reach", "Enter Weight Paint", "Make Bones Selectable",
+    "The mesh has no armature", "Select the new bones in Weight Paint",
+    "The armature isn't selected", "The armature is hidden",
+    "The armature can't be selected", "Unhide it in the Outliner",
+    "Turn its selection on in the Outliner",
+    "Ctrl+click the new bones", "{source} → {count} bone(s)", "+{count} more",
+    "Settings changed: check again", "{reaching} of {total} bones reach source weight",
+    "{bone}: no source weight", "{bone}: needs Reach above {reach}",
 )
-COMMANDS = ("transfer_weights", "connect_to_child", "remove_empty_groups")
+COMMANDS = ("transfer_weights", "connect_to_child", "remove_empty_groups",
+            "distribute_weights", "distribute_check_reach", "weight_paint_bones")
 
 
 def missing_translations():
@@ -39,10 +48,14 @@ def missing_translations():
             missing.append(f"{kind}: {text}")
 
     scene_options = [p for p in bpy.context.scene.rig_weaver_props.bl_rna.properties
-                     if p.identifier.startswith(('transfer_', 'clean_'))]
+                     if p.identifier.startswith(('transfer_', 'clean_', 'distribute_'))]
     preference_options = [p for p in prefs.RIG_WEAVER_preferences.bl_rna.properties
                           if p.identifier.startswith('connect_')]
-    for prop in scene_options + preference_options:
+    # Adjust Last Operation shows the commands' own options
+    command_options = [p for name in COMMANDS
+                       for p in getattr(bpy.ops.rig_weaver, name).get_rna_type().properties
+                       if p.identifier != 'rna_type']
+    for prop in scene_options + preference_options + command_options:
         ctx = prop.translation_context
         check('option', prop.name, lambda t: tr.pgettext_iface(t, ctx))
         check('option tooltip', prop.description, lambda t: tr.pgettext_tip(t, ctx))

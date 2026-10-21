@@ -9,6 +9,7 @@ from bpy.app.translations import pgettext_iface as iface_
 from bpy.types import Panel
 
 from .. import prefs
+from ..operators import distribute_weights_ops
 
 try:
     import numpy as _np
@@ -320,9 +321,12 @@ class VIEW3D_PT_weight_transfer(Panel):
         )
         row.label(text=iface_("Transfer Weights"), icon='MOD_DATA_TRANSFER')
 
-        if not props.ui_expand_transfer:
-            return
+        if props.ui_expand_transfer:
+            self._draw_transfer(box, props, obj)
+        self._draw_distribute(layout.box(), props, obj)
 
+    @staticmethod
+    def _draw_transfer(box, props, obj):
         if obj.mode != 'OBJECT':
             box.label(text=iface_("Requires Object Mode"), icon='INFO')
             box.operator(
@@ -350,6 +354,111 @@ class VIEW3D_PT_weight_transfer(Panel):
         box.prop(props, "clean_keep_used")
         box.operator("rig_weaver.remove_empty_groups",
                      text=iface_("Remove Empty Groups"), icon='GROUP_VERTEX')
+
+    @staticmethod
+    def _draw_distribute(box, props, obj):
+        row = box.row()
+        row.prop(
+            props, "ui_expand_distribute",
+            icon='TRIA_DOWN' if props.ui_expand_distribute else 'TRIA_RIGHT',
+            icon_only=True, emboss=False,
+        )
+        row.label(text=iface_("Distribute Weights"), icon='BONE_DATA')
+
+        if not props.ui_expand_distribute:
+            return
+
+        if obj.mode not in ('OBJECT', 'WEIGHT_PAINT'):
+            box.label(text=iface_("Requires Object Mode or Weight Paint"), icon='INFO')
+            return
+
+        dw = distribute_weights_ops
+        armature = dw.mesh_armature(obj)
+        if armature is None:
+            box.label(text=iface_("The mesh has no armature"), icon='ERROR')
+            return
+
+        # The hint for the current step: get into Weight Paint with the bones clickable
+        problem = dw.armature_problem(armature)
+        if obj.mode == 'OBJECT':
+            box.label(text=iface_("Select the new bones in Weight Paint"), icon='INFO')
+        elif armature.mode != 'POSE' and not problem:
+            box.label(text=iface_("The armature isn't selected"), icon='INFO')
+        if problem and (obj.mode == 'OBJECT' or armature.mode != 'POSE'):
+            box.label(text=iface_(dw.ARMATURE_PROBLEMS[problem]), icon='ERROR')
+            box.label(text=iface_(dw.ARMATURE_FIXES[problem]))
+        elif obj.mode == 'OBJECT':
+            box.operator("rig_weaver.weight_paint_bones",
+                         text=iface_("Enter Weight Paint"), icon='WPAINT_HLT')
+        elif armature.mode != 'POSE':
+            box.operator("rig_weaver.weight_paint_bones",
+                         text=iface_("Make Bones Selectable"), icon='RESTRICT_SELECT_OFF')
+
+        bones = dw.target_bones(armature)[0]
+        plan = None
+        if not bones:
+            if obj.mode == 'WEIGHT_PAINT' and armature.mode == 'POSE':
+                box.label(text=iface_("Ctrl+click the new bones"), icon='INFO')
+        else:
+            try:
+                plan = dw.sources_for(bones, props.distribute_source, props.distribute_group)
+            except ValueError as error:
+                box.label(text=str(error), icon='ERROR')
+            else:
+                # What will happen: each source and how many bones it feeds
+                col = box.column(align=True)
+                sources = list(plan.items())
+                for source, targets in sources[:4]:
+                    col.label(text=iface_("{source} → {count} bone(s)").format(
+                        source=source, count=len(targets)), icon='BONE_DATA')
+                if len(sources) > 4:
+                    col.label(text=iface_("+{count} more").format(count=len(sources) - 4))
+
+        box.row().prop(props, "distribute_source", expand=True)
+        col = box.column()
+        if props.distribute_source == 'GROUP':
+            col.prop_search(props, "distribute_group", obj, "vertex_groups")
+        col.prop(props, "distribute_keep", slider=True)
+        col.prop(props, "distribute_reach")
+        box.prop(props, "distribute_selected_only")
+        if props.distribute_selected_only and obj.mode == 'WEIGHT_PAINT':
+            box.prop(obj.data, "use_paint_mask_vertex")
+
+        row = box.row()
+        row.scale_y = 1.3
+        row.enabled = plan is not None
+        op = row.operator("rig_weaver.distribute_weights",
+                          text=iface_("Distribute Weights"), icon='BONE_DATA')
+        op.source = props.distribute_source
+        op.source_group = props.distribute_group
+        op.keep = props.distribute_keep
+        op.reach = props.distribute_reach
+        op.selected_only = props.distribute_selected_only
+        row = box.row()
+        row.enabled = plan is not None
+        row.operator("rig_weaver.distribute_check_reach",
+                     text=iface_("Check Reach"), icon='VIEWZOOM')
+
+        if plan is None:
+            return
+        state, rows = dw.reach_check_state(obj, bones, props)
+        if state == 'stale':
+            box.label(text=iface_("Settings changed: check again"), icon='INFO')
+        elif state == 'current':
+            reaching = sum(r['reaches'] for r in rows)
+            col = box.column(align=True)
+            col.label(text=iface_("{reaching} of {total} bones reach source weight").format(
+                reaching=reaching, total=len(rows)),
+                icon='CHECKMARK' if reaching == len(rows) else 'ERROR')
+            for r in rows:
+                if r['reaches']:
+                    continue
+                if r['needed'] is None:
+                    text = iface_("{bone}: no source weight").format(bone=r['bone'])
+                else:
+                    text = iface_("{bone}: needs Reach above {reach}").format(
+                        bone=r['bone'], reach=dw.reach_text(r['needed']))
+                col.label(text=text)
 
 
 class VIEW3D_PT_vg_select(Panel):
