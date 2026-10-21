@@ -274,6 +274,43 @@ class RibbonRollTest(unittest.TestCase):
         self.assert_matches_bone_roll(obj, [0], math.radians(90))
 
 
+class PreviewOutsidePoseTest(unittest.TestCase):
+    """Leaving Pose Mode discards the proxy mesh preview."""
+
+    def setUp(self):
+        # Loading factory settings keeps only persistent handlers
+        new_scene()
+        self.arm_obj = armature_with_chains([(0.3, 0.0, 2)])
+        self.assertEqual(bpy.ops.rig_weaver.preview_proxy_mesh(), {'FINISHED'})
+
+    def assert_discarded(self):
+        self.assertIsNone(bpy.data.objects.get(mesh_gen_ops._PREVIEW_OBJ_NAME))
+        self.assertIsNone(bpy.data.collections.get(mesh_gen_ops._PREVIEW_COLLECTION_NAME))
+
+    def test_object_mode(self):
+        bpy.ops.object.mode_set(mode='OBJECT')
+        self.assert_discarded()
+
+    def test_edit_mode(self):
+        bpy.ops.object.mode_set(mode='EDIT')
+        self.assert_discarded()
+
+    def test_weight_paint_from_pose_mode(self):
+        # The armature stays in Pose Mode while the mesh is weight painted
+        mesh = bpy.data.objects.new("Plane", bpy.data.meshes.new("Plane"))
+        bpy.context.scene.collection.objects.link(mesh)
+        mesh.select_set(True)
+        bpy.context.view_layer.objects.active = mesh
+        bpy.ops.object.mode_set(mode='WEIGHT_PAINT')
+        self.assertEqual(self.arm_obj.mode, 'POSE')
+        self.assert_discarded()
+
+    def test_pose_change_keeps_preview(self):
+        self.arm_obj.pose.bones["c0_0"].location.x = 0.1
+        bpy.context.view_layer.update()
+        self.assertIsNotNone(bpy.data.objects.get(mesh_gen_ops._PREVIEW_OBJ_NAME))
+
+
 class UpdateMeshKeepsTest(unittest.TestCase):
     """Update Mesh keeps the proxy's material slots and vertex group names."""
 
