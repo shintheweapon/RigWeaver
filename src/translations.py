@@ -405,13 +405,6 @@ _ZH_HANS: dict[tuple[str, str], str] = {
           "selects the armature, so the selected bones show"):
         "选择在所选网格上顶点组权重大于 0 的形变骨骼，并取消选择其骨架中的其他骨骼。"
         "在物体模式下会把骨架切换到姿态模式；在权重绘制模式下会同时选中骨架，以便显示选中的骨骼",
-    # Tooltips of commands are looked up under "Operator" too
-    ("Operator", "Select the deform bones whose vertex groups have a weight above 0 on the "
-                 "selected meshes, and deselect the other bones of their armatures. From "
-                 "Object Mode it switches the armature to Pose Mode; in Weight Paint it also "
-                 "selects the armature, so the selected bones show"):
-        "选择在所选网格上顶点组权重大于 0 的形变骨骼，并取消选择其骨架中的其他骨骼。"
-        "在物体模式下会把骨架切换到姿态模式；在权重绘制模式下会同时选中骨架，以便显示选中的骨骼",
 
     # -----------------------------------------------------------------------
     # Distribute Weights
@@ -500,3 +493,36 @@ translations_dict: dict[str, dict] = {
     "zh_CN":   _ZH_HANS,
     "zh_HANS": _ZH_HANS,
 }
+
+
+def with_command_entries(table: dict[tuple[str, str], str],
+                         commands) -> dict[tuple[str, str], str]:
+    """
+    Add each command's name and tooltip under the command's own context.
+
+    Blender looks up a command's tooltip, and its name in menus and F3 search,
+    in the command's translation context ("Operator"), not the default one.
+    The texts above are under the default context, so each one a command uses
+    is copied to that context.
+
+    Parameters
+    ----------
+    table : dict of (str, str) to str
+        A locale's table, keyed by (context, English).
+    commands : iterable of bpy.types.Struct
+        The registered commands' RNA types (``bpy.ops.<prefix>.<name>.get_rna_type()``).
+
+    Returns
+    -------
+    dict of (str, str) to str
+        A copy of ``table`` with the added entries. Texts with no default-context
+        entry, and texts that already have one in the command's context, are
+        left as they are.
+    """
+    result = dict(table)
+    for rna in commands:
+        for text in (rna.name, rna.description):
+            key = (rna.translation_context, text)
+            if ("*", text) in result and key not in result:
+                result[key] = result[("*", text)]
+    return result
