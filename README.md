@@ -238,6 +238,7 @@ Result:
 ├─ src/
 │  ├─ __init__.py
 │  ├─ blender_manifest.toml
+│  ├─ mesh_geometry.py
 │  ├─ prefs.py
 │  ├─ translations.py
 │  ├─ operators/
@@ -469,6 +470,7 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
 ├─ src/
 │  ├─ __init__.py
 │  ├─ blender_manifest.toml
+│  ├─ mesh_geometry.py
 │  ├─ prefs.py
 │  ├─ translations.py
 │  ├─ operators/

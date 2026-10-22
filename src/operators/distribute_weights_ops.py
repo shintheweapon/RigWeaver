@@ -17,7 +17,7 @@ import bpy
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, StringProperty
 from bpy.types import Operator
 
-from .mesh_gen_ops import _distance_to_segment
+from ..mesh_geometry import _distance_to_segment
 from .weight_transfer_ops import _source_armatures
 
 
