@@ -204,6 +204,30 @@ class RigWeaverProperties(PropertyGroup):
         subtype='ANGLE',
         update=_on_mesh_prop_update,
     )
+    mesh_ribbon_extend_start: FloatProperty(
+        name="Extend Start",
+        description=(
+            "Lengthen each ribbon past the first bone's head by this distance, "
+            "along that bone"
+        ),
+        default=0.0,
+        min=0.0,
+        soft_max=1.0,
+        unit='LENGTH',
+        update=_on_mesh_prop_update,
+    )
+    mesh_ribbon_extend_end: FloatProperty(
+        name="Extend End",
+        description=(
+            "Lengthen each ribbon past the last bone's tail by this distance, "
+            "along that bone"
+        ),
+        default=0.0,
+        min=0.0,
+        soft_max=1.0,
+        unit='LENGTH',
+        update=_on_mesh_prop_update,
+    )
     mesh_strip_gap_factor: FloatProperty(
         name="Gap Factor",
         description=(
