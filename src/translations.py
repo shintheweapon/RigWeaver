@@ -87,6 +87,7 @@ _ZH_HANS: dict[tuple[str, str], str] = {
     ("*", "Ribbon Roll"):               "带状扭转",
     ("*", "Extend Start"):              "起始延伸",
     ("*", "Extend End"):                "末端延伸",
+    ("*", "Ribbon Columns"):            "带状列数",
     ("*", "Gap Factor"):                "间隙系数",
     ("*", "Bridge Filter"):             "桥接过滤",
     ("*", "Weight Radius"):             "权重半径",
@@ -222,6 +223,10 @@ _ZH_HANS: dict[tuple[str, str], str] = {
     ("*", "Lengthen each ribbon past the last bone's tail by this distance, "
           "along that bone"):
         "让每条带状网格沿最后一根骨骼方向，越过其尾端延长此距离",
+
+    ("*", "Split each ribbon into this many columns across its width. "
+          "1 = one quad wide"):
+        "将每条带状网格沿宽度方向分成此数量的列。1 = 一个四边形宽",
 
     ("*", "A gap larger than this multiple of the median inter-chain distance "
           "is treated as a strip boundary"):

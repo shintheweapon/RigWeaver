@@ -133,13 +133,19 @@ class VIEW3D_PT_rig_weaver(Panel):
                             props, "mesh_lateral_cr_strength", slider=True)
                 else:
                     box.prop(props, "mesh_bone_subdivisions")
+                    # Ribbons split both ways: rows above, columns here
+                    if mesh_mode == 'INDIVIDUAL':
+                        box.prop(props, "mesh_ribbon_columns")
 
-                # Ribbon width, roll and extension: not used in TREE mode
+                # Ribbon width, roll, extension and columns: not used in TREE mode
                 if mesh_mode != 'TREE':
                     box.prop(props, "mesh_ribbon_width")
                     box.prop(props, "mesh_ribbon_roll")
                     box.prop(props, "mesh_ribbon_extend_start")
                     box.prop(props, "mesh_ribbon_extend_end")
+                    # Individual mode draws it under Longitudinal Subdivisions
+                    if mesh_mode != 'INDIVIDUAL':
+                        box.prop(props, "mesh_ribbon_columns")
 
                 # Output options — compact two-column toggle row
                 row = box.row(align=True)

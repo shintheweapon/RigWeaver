@@ -228,6 +228,17 @@ class RigWeaverProperties(PropertyGroup):
         unit='LENGTH',
         update=_on_mesh_prop_update,
     )
+    mesh_ribbon_columns: IntProperty(
+        name="Ribbon Columns",
+        description=(
+            "Split each ribbon into this many columns across its width. "
+            "1 = one quad wide"
+        ),
+        default=1,
+        min=1,
+        max=16,
+        update=_on_mesh_prop_update,
+    )
     mesh_strip_gap_factor: FloatProperty(
         name="Gap Factor",
         description=(

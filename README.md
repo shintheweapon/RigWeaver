@@ -59,11 +59,12 @@ Result:
 3. In `RigWeaver > Generate Mesh`, set:
    - `Mode` (Individual / Surface / Loop / Auto-Split / Tree)
    - longitudinal/lateral interpolation and resolution options
-   - `Ribbon Width`, `Ribbon Roll`, `Extend Start` and `Extend End` for ribbons (Individual mode, a single chain, or a
-     lone chain in Auto-Split):
+   - `Ribbon Width`, `Ribbon Roll`, `Extend Start`, `Extend End` and `Ribbon Columns` for ribbons (Individual mode, a
+     single chain, or a lone chain in Auto-Split):
      - `Ribbon Roll` turns each ribbon around its bones, the same way as a bone Roll
      - `Extend Start` and `Extend End` lengthen each ribbon past the first bone's head and the last bone's tail, by a
        distance, along those bones
+     - `Ribbon Columns` splits each ribbon into that many columns across its width
    - optional `Auto-Rig`, `Generate UVs`, `Subdivision Surface`
 4. Click `Preview` to iterate.
 5. Click `Generate Proxy Mesh` to commit, or `Update Mesh` to regenerate existing proxy. Update Mesh keeps the
@@ -305,9 +306,10 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
 3. 在 `RigWeaver > 生成网格` 设置：
    - `模式`（独立条带 / 连接曲面 / 封闭环形 / 自动分割 / 树状）
    - 纵向/横向插值与分辨率
-   - 带状网格（独立条带模式、单条骨骼链，或自动分割中单独的一条骨骼链）的 `带状宽度`、`带状扭转`、`起始延伸` 和 `末端延伸`：
+   - 带状网格（独立条带模式、单条骨骼链，或自动分割中单独的一条骨骼链）的 `带状宽度`、`带状扭转`、`起始延伸`、`末端延伸` 和 `带状列数`：
      - `带状扭转` 让每条带状网格绕其骨骼转动，方向与骨骼扭转相同
      - `起始延伸` 和 `末端延伸` 让每条带状网格沿第一根和最后一根骨骼方向，越过第一根骨骼的头部和最后一根骨骼的尾端延长指定距离
+     - `带状列数` 将每条带状网格沿宽度方向分成该数量的列
    - 可选 `自动绑定`、`生成UV`、`细分曲面`
 4. 点击 `预览` 反复预览。
 5. 点击 `生成简化网格` 提交，或 `更新网格` 更新现有网格。更新网格会保留材质槽和顶点组名称；`自动绑定` 会重新填充骨骼顶点组，其他顶点组（如布料固定组）因顶点已重建而被清空，需要重新绘制。
