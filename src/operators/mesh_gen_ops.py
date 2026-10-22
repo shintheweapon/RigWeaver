@@ -12,6 +12,7 @@ for chains of unequal length.
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from types import SimpleNamespace
 
 from mathutils import Matrix, Vector
@@ -549,41 +550,17 @@ def _width_axis(bone, roll: float) -> Vector:
     return Matrix.Rotation(roll, 3, direction) @ x_axis
 
 
-def _ribbon_from_chain(
-    chain: list,
-    width: float,
-    subdivisions: int,
-    vert_list: list[Vector],
-    face_list: list[tuple[int, ...]],
-    uv_list: list[tuple[float, float]] | None = None,
-    roll: float = 0.0,
-    extend_start: float = 0.0,
-    extend_end: float = 0.0,
-    columns: int = 1,
-) -> None:
+@dataclass(frozen=True)
+class RibbonSettings:
     """
-    Build a flat quad-strip ribbon along a single bone chain.
-
-    Vertices are offset ±half the width along each bone's X axis (world
-    space), turned around the bone by ``roll``. Both directions are
-    perpendicular to the bone. An extension continues the first bone back
-    past its head, or the last bone on past its tail, with the same number
-    of rows as a bone. ``columns`` splits the width into that many quads.
+    How each ribbon is built, from the Generate Mesh settings.
 
     Parameters
     ----------
-    chain : list of types.SimpleNamespace
-        Bones from ``_world_chains``, root first.
     width : float
-        Ribbon width.
+        Ribbon width (Ribbon Width).
     subdivisions : int
-        Rows each bone segment is split into.
-    vert_list : list of mathutils.Vector
-        Receives the vertices: columns + 1 per cross section, right to left.
-    face_list : list of tuple of int
-        Receives the faces, as indices into ``vert_list``.
-    uv_list : list of tuple of float, optional
-        Receives one (u, v) per vertex.
+        Rows each bone segment is split into (Longitudinal Subdivisions).
     roll : float, optional
         Angle in radians to turn the ribbon around its bones (Ribbon Roll).
     extend_start : float, optional
@@ -594,7 +571,73 @@ def _ribbon_from_chain(
     columns : int, optional
         Quads across the ribbon's width (Ribbon Columns).
     """
-    half = width / 2.0
+    width: float
+    subdivisions: int
+    roll: float = 0.0
+    extend_start: float = 0.0
+    extend_end: float = 0.0
+    columns: int = 1
+
+
+def _ribbon_settings(props) -> RibbonSettings:
+    """
+    Read the ribbon settings from the RigWeaver scene settings.
+
+    Parameters
+    ----------
+    props : RigWeaverProperties
+        ``scene.rig_weaver_props``.
+
+    Returns
+    -------
+    RibbonSettings
+        The settings every ribbon of one Generate, Update or Preview uses.
+    """
+    return RibbonSettings(
+        width=props.mesh_ribbon_width,
+        subdivisions=props.mesh_bone_subdivisions,
+        roll=props.mesh_ribbon_roll,
+        extend_start=props.mesh_ribbon_extend_start,
+        extend_end=props.mesh_ribbon_extend_end,
+        columns=props.mesh_ribbon_columns,
+    )
+
+
+def _ribbon_from_chain(
+    chain: list,
+    ribbon: RibbonSettings,
+    vert_list: list[Vector],
+    face_list: list[tuple[int, ...]],
+    uv_list: list[tuple[float, float]] | None = None,
+) -> None:
+    """
+    Build a flat quad-strip ribbon along a single bone chain.
+
+    Vertices are offset ±half the width along each bone's X axis (world
+    space), turned around the bone by the roll. Both directions are
+    perpendicular to the bone. An extension continues the first bone back
+    past its head, or the last bone on past its tail, with the same number
+    of rows as a bone. The columns split the width into that many quads.
+
+    Parameters
+    ----------
+    chain : list of types.SimpleNamespace
+        Bones from ``_world_chains``, root first.
+    ribbon : RibbonSettings
+        Width, rows, roll, extensions and columns.
+    vert_list : list of mathutils.Vector
+        Receives the vertices: columns + 1 per cross section, right to left.
+    face_list : list of tuple of int
+        Receives the faces, as indices into ``vert_list``.
+    uv_list : list of tuple of float, optional
+        Receives one (u, v) per vertex.
+    """
+    subdivisions = ribbon.subdivisions
+    roll = ribbon.roll
+    extend_start = ribbon.extend_start
+    extend_end = ribbon.extend_end
+    columns = ribbon.columns
+    half = ribbon.width / 2.0
     base = len(vert_list)
 
     cross_sections: list[tuple[Vector, Vector]] = []
@@ -1253,6 +1296,7 @@ def _build_geometry(
     Triangulation is applied when props.mesh_triangulate is set.
     """
     mode = props.mesh_mode
+    ribbon = _ribbon_settings(props)
     all_verts: list[Vector] = []
     all_faces: list[tuple[int, ...]] = []
     all_uvs: "list[tuple[float, float]] | None" = (
@@ -1262,13 +1306,7 @@ def _build_geometry(
 
     if mode == 'INDIVIDUAL':
         for chain in chains:
-            _ribbon_from_chain(chain, props.mesh_ribbon_width,
-                               props.mesh_bone_subdivisions,
-                               all_verts, all_faces, all_uvs,
-                               roll=props.mesh_ribbon_roll,
-                               extend_start=props.mesh_ribbon_extend_start,
-                               extend_end=props.mesh_ribbon_extend_end,
-                               columns=props.mesh_ribbon_columns)
+            _ribbon_from_chain(chain, ribbon, all_verts, all_faces, all_uvs)
         chains_used.extend(chains)
 
     elif mode in ('SURFACE', 'SURFACE_LOOP', 'SURFACE_SPLIT'):
@@ -1287,13 +1325,7 @@ def _build_geometry(
         loop = (mode == 'SURFACE_LOOP')
         for strip in strips:
             if len(strip) == 1:
-                _ribbon_from_chain(strip[0], props.mesh_ribbon_width,
-                                   props.mesh_bone_subdivisions,
-                                   all_verts, all_faces, all_uvs,
-                                   roll=props.mesh_ribbon_roll,
-                                   extend_start=props.mesh_ribbon_extend_start,
-                                   extend_end=props.mesh_ribbon_extend_end,
-                                   columns=props.mesh_ribbon_columns)
+                _ribbon_from_chain(strip[0], ribbon, all_verts, all_faces, all_uvs)
             else:
                 _cross_section_mesh(
                     strip, loop, props.mesh_panel_resolution,
@@ -1408,6 +1440,7 @@ class BONE_OT_generate_mesh(Operator):
 
     def execute(self, context):
         props = context.scene.rig_weaver_props
+        ribbon = _ribbon_settings(props)
 
         selected = set(context.selected_pose_bones)
         chains = _world_chains(
@@ -1434,12 +1467,7 @@ class BONE_OT_generate_mesh(Operator):
             faces: list[tuple[int, ...]] = []
             uvs: list[tuple[float, float]] | None = (
                 [] if props.mesh_generate_uvs else None)
-            _ribbon_from_chain(chains[0], props.mesh_ribbon_width,
-                               props.mesh_bone_subdivisions, verts, faces, uvs,
-                               roll=props.mesh_ribbon_roll,
-                               extend_start=props.mesh_ribbon_extend_start,
-                               extend_end=props.mesh_ribbon_extend_end,
-                               columns=props.mesh_ribbon_columns)
+            _ribbon_from_chain(chains[0], ribbon, verts, faces, uvs)
             if not faces:
                 self.report(
                     {'ERROR'}, "RigWeaver: No geometry could be generated.")
@@ -1468,12 +1496,7 @@ class BONE_OT_generate_mesh(Operator):
                 verts = []
                 faces = []
                 uvs = [] if props.mesh_generate_uvs else None
-                _ribbon_from_chain(chain, props.mesh_ribbon_width,
-                                   props.mesh_bone_subdivisions, verts, faces, uvs,
-                                   roll=props.mesh_ribbon_roll,
-                                   extend_start=props.mesh_ribbon_extend_start,
-                                   extend_end=props.mesh_ribbon_extend_end,
-                                   columns=props.mesh_ribbon_columns)
+                _ribbon_from_chain(chain, ribbon, verts, faces, uvs)
                 if props.mesh_triangulate:
                     faces = _triangulate_faces(faces)
                 if faces:
@@ -1560,6 +1583,7 @@ class BONE_OT_update_mesh(Operator):
 
     def execute(self, context):
         props = context.scene.rig_weaver_props
+        ribbon = _ribbon_settings(props)
 
         selected = set(context.selected_pose_bones)
         chains = _world_chains(
@@ -1594,12 +1618,7 @@ class BONE_OT_update_mesh(Operator):
                 uvs: list[tuple[float, float]] | None = (
                     [] if props.mesh_generate_uvs else None
                 )
-                _ribbon_from_chain(chain, props.mesh_ribbon_width,
-                                   props.mesh_bone_subdivisions, verts, faces, uvs,
-                                   roll=props.mesh_ribbon_roll,
-                                   extend_start=props.mesh_ribbon_extend_start,
-                                   extend_end=props.mesh_ribbon_extend_end,
-                                   columns=props.mesh_ribbon_columns)
+                _ribbon_from_chain(chain, ribbon, verts, faces, uvs)
                 if props.mesh_triangulate:
                     faces = _triangulate_faces(faces)
                 if not faces:
@@ -1790,6 +1809,7 @@ def _run_preview(context) -> None:
             return
 
         props = context.scene.rig_weaver_props
+        ribbon = _ribbon_settings(props)
         selected = set(context.selected_pose_bones)   # AttributeError if not POSE
         chains = _world_chains(
             _build_chains(selected), context.object.matrix_world)
@@ -1803,14 +1823,7 @@ def _run_preview(context) -> None:
         if len(chains) == 1:
             verts: list[Vector] = []
             faces: list[tuple[int, ...]] = []
-            _ribbon_from_chain(
-                chains[0], props.mesh_ribbon_width,
-                props.mesh_bone_subdivisions, verts, faces, None,
-                roll=props.mesh_ribbon_roll,
-                extend_start=props.mesh_ribbon_extend_start,
-                extend_end=props.mesh_ribbon_extend_end,
-                columns=props.mesh_ribbon_columns,
-            )
+            _ribbon_from_chain(chains[0], ribbon, verts, faces, None)
             if props.mesh_triangulate:
                 faces = _triangulate_faces(faces)
         else:
@@ -1858,6 +1871,7 @@ class BONE_OT_preview_proxy_mesh(Operator):
 
     def execute(self, context):
         props = context.scene.rig_weaver_props
+        ribbon = _ribbon_settings(props)
         selected = set(context.selected_pose_bones)
         chains = _world_chains(
             _build_chains(selected), context.object.matrix_world)
@@ -1876,12 +1890,7 @@ class BONE_OT_preview_proxy_mesh(Operator):
         if len(chains) == 1:
             verts: list[Vector] = []
             faces: list[tuple[int, ...]] = []
-            _ribbon_from_chain(chains[0], props.mesh_ribbon_width,
-                               props.mesh_bone_subdivisions, verts, faces, None,
-                               roll=props.mesh_ribbon_roll,
-                               extend_start=props.mesh_ribbon_extend_start,
-                               extend_end=props.mesh_ribbon_extend_end,
-                               columns=props.mesh_ribbon_columns)
+            _ribbon_from_chain(chains[0], ribbon, verts, faces, None)
             if props.mesh_triangulate:
                 faces = _triangulate_faces(faces)
         else:
