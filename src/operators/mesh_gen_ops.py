@@ -559,6 +559,7 @@ def _ribbon_from_chain(
     roll: float = 0.0,
     extend_start: float = 0.0,
     extend_end: float = 0.0,
+    columns: int = 1,
 ) -> None:
     """
     Build a flat quad-strip ribbon along a single bone chain.
@@ -567,7 +568,7 @@ def _ribbon_from_chain(
     space), turned around the bone by ``roll``. Both directions are
     perpendicular to the bone. An extension continues the first bone back
     past its head, or the last bone on past its tail, with the same number
-    of rows as a bone.
+    of rows as a bone. ``columns`` splits the width into that many quads.
 
     Parameters
     ----------
@@ -578,7 +579,7 @@ def _ribbon_from_chain(
     subdivisions : int
         Rows each bone segment is split into.
     vert_list : list of mathutils.Vector
-        Receives the vertices, a (right, left) pair per cross section.
+        Receives the vertices: columns + 1 per cross section, right to left.
     face_list : list of tuple of int
         Receives the faces, as indices into ``vert_list``.
     uv_list : list of tuple of float, optional
@@ -590,6 +591,8 @@ def _ribbon_from_chain(
         Start).
     extend_end : float, optional
         Distance to extend the ribbon past the last bone's tail (Extend End).
+    columns : int, optional
+        Quads across the ribbon's width (Ribbon Columns).
     """
     half = width / 2.0
     base = len(vert_list)
@@ -625,19 +628,21 @@ def _ribbon_from_chain(
     n_sections = len(cross_sections)
     for idx, (pos, x_axis) in enumerate(cross_sections):
         v = idx / max(n_sections - 1, 1)
-        vert_list.append(pos + x_axis * half)
-        vert_list.append(pos - x_axis * half)
-        if uv_list is not None:
-            uv_list.append((1.0, v))  # right
-            uv_list.append((0.0, v))  # left
+        # Right edge (u = 1) first, across to the left edge (u = 0)
+        for c in range(columns + 1):
+            vert_list.append(pos + x_axis * (half * (1.0 - 2.0 * c / columns)))
+            if uv_list is not None:
+                uv_list.append((1.0 - c / columns, v))
 
-    n = len(cross_sections)
-    for i in range(n - 1):
-        r0 = base + i * 2
-        l0 = base + i * 2 + 1
-        r1 = base + (i + 1) * 2
-        l1 = base + (i + 1) * 2 + 1
-        face_list.append((r0, r1, l1, l0))
+    k = columns + 1
+    for i in range(n_sections - 1):
+        for c in range(columns):
+            face_list.append((
+                base + i * k + c,
+                base + (i + 1) * k + c,
+                base + (i + 1) * k + c + 1,
+                base + i * k + c + 1,
+            ))
 
 
 def _pos(levels: list[Vector], d: int) -> Vector:
@@ -1262,7 +1267,8 @@ def _build_geometry(
                                all_verts, all_faces, all_uvs,
                                roll=props.mesh_ribbon_roll,
                                extend_start=props.mesh_ribbon_extend_start,
-                               extend_end=props.mesh_ribbon_extend_end)
+                               extend_end=props.mesh_ribbon_extend_end,
+                               columns=props.mesh_ribbon_columns)
         chains_used.extend(chains)
 
     elif mode in ('SURFACE', 'SURFACE_LOOP', 'SURFACE_SPLIT'):
@@ -1286,7 +1292,8 @@ def _build_geometry(
                                    all_verts, all_faces, all_uvs,
                                    roll=props.mesh_ribbon_roll,
                                    extend_start=props.mesh_ribbon_extend_start,
-                                   extend_end=props.mesh_ribbon_extend_end)
+                                   extend_end=props.mesh_ribbon_extend_end,
+                                   columns=props.mesh_ribbon_columns)
             else:
                 _cross_section_mesh(
                     strip, loop, props.mesh_panel_resolution,
@@ -1431,7 +1438,8 @@ class BONE_OT_generate_mesh(Operator):
                                props.mesh_bone_subdivisions, verts, faces, uvs,
                                roll=props.mesh_ribbon_roll,
                                extend_start=props.mesh_ribbon_extend_start,
-                               extend_end=props.mesh_ribbon_extend_end)
+                               extend_end=props.mesh_ribbon_extend_end,
+                               columns=props.mesh_ribbon_columns)
             if not faces:
                 self.report(
                     {'ERROR'}, "RigWeaver: No geometry could be generated.")
@@ -1464,7 +1472,8 @@ class BONE_OT_generate_mesh(Operator):
                                    props.mesh_bone_subdivisions, verts, faces, uvs,
                                    roll=props.mesh_ribbon_roll,
                                    extend_start=props.mesh_ribbon_extend_start,
-                                   extend_end=props.mesh_ribbon_extend_end)
+                                   extend_end=props.mesh_ribbon_extend_end,
+                                   columns=props.mesh_ribbon_columns)
                 if props.mesh_triangulate:
                     faces = _triangulate_faces(faces)
                 if faces:
@@ -1589,7 +1598,8 @@ class BONE_OT_update_mesh(Operator):
                                    props.mesh_bone_subdivisions, verts, faces, uvs,
                                    roll=props.mesh_ribbon_roll,
                                    extend_start=props.mesh_ribbon_extend_start,
-                                   extend_end=props.mesh_ribbon_extend_end)
+                                   extend_end=props.mesh_ribbon_extend_end,
+                                   columns=props.mesh_ribbon_columns)
                 if props.mesh_triangulate:
                     faces = _triangulate_faces(faces)
                 if not faces:
@@ -1799,6 +1809,7 @@ def _run_preview(context) -> None:
                 roll=props.mesh_ribbon_roll,
                 extend_start=props.mesh_ribbon_extend_start,
                 extend_end=props.mesh_ribbon_extend_end,
+                columns=props.mesh_ribbon_columns,
             )
             if props.mesh_triangulate:
                 faces = _triangulate_faces(faces)
@@ -1869,7 +1880,8 @@ class BONE_OT_preview_proxy_mesh(Operator):
                                props.mesh_bone_subdivisions, verts, faces, None,
                                roll=props.mesh_ribbon_roll,
                                extend_start=props.mesh_ribbon_extend_start,
-                               extend_end=props.mesh_ribbon_extend_end)
+                               extend_end=props.mesh_ribbon_extend_end,
+                               columns=props.mesh_ribbon_columns)
             if props.mesh_triangulate:
                 faces = _triangulate_faces(faces)
         else:

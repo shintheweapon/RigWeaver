@@ -394,6 +394,99 @@ class RibbonExtendTest(unittest.TestCase):
         self.assert_extended(self.sections(obj), 0, 0.2, 0.3)
 
 
+class RibbonColumnsTest(unittest.TestCase):
+    """Ribbon Columns splits each ribbon evenly across its width."""
+
+    SUBDIVISIONS = 2
+    BONES = 3
+    COLUMNS = 4
+
+    def setUp(self):
+        new_scene()
+        self.arm_obj = armature_with_chains(
+            [(0.3, 0.0, self.BONES), (0.6, 0.0, self.BONES)], location=(1, 2, 0),
+            rotation_z=math.radians(35), scale=0.5)
+
+    def select_chain(self, ci):
+        for bone in self.arm_obj.data.bones:
+            bone.select = bone.name.startswith(f"c{ci}_")
+
+    def generate_columns(self, **settings):
+        return generate(mesh_ribbon_width=0.1, mesh_ribbon_columns=self.COLUMNS,
+                        mesh_bone_subdivisions=self.SUBDIVISIONS, mesh_auto_rig=False,
+                        **settings)
+
+    def rows(self, obj):
+        """Split the world vertices into rows of COLUMNS + 1, right to left."""
+        verts = [obj.matrix_world @ v.co for v in obj.data.vertices]
+        k = self.COLUMNS + 1
+        self.assertEqual(len(verts) % k, 0)
+        return [verts[i:i + k] for i in range(0, len(verts), k)]
+
+    def assert_even_rows(self, rows):
+        for row in rows:
+            steps = [b - a for a, b in zip(row, row[1:])]
+            for step in steps:
+                self.assertLess((step - steps[0]).length, 1e-5)
+            self.assertAlmostEqual((row[0] - row[-1]).length, 0.1, places=5)
+
+    def test_rows_split_evenly_with_roll_and_extend(self):
+        self.select_chain(0)
+        obj = self.generate_columns(mesh_mode='SURFACE', mesh_ribbon_roll=math.radians(90),
+                                    mesh_ribbon_extend_start=0.2, mesh_ribbon_extend_end=0.3)
+        rows = self.rows(obj)
+        self.assertEqual(len(rows), (self.BONES + 2) * self.SUBDIVISIONS + 1)
+        self.assert_even_rows(rows)
+        self.assertEqual(len(obj.data.polygons), (len(rows) - 1) * self.COLUMNS)
+        self.assertEqual(piece_count(obj), 1)
+
+    def test_middle_column_on_bones(self):
+        self.select_chain(0)
+        obj = self.generate_columns(mesh_mode='SURFACE')
+        matrix = self.arm_obj.matrix_world
+        segments = [(matrix @ b.head_local, matrix @ b.tail_local)
+                    for b in self.arm_obj.data.bones if b.name.startswith("c0_")]
+        for row in self.rows(obj):
+            middle = row[self.COLUMNS // 2]
+            distance = min(mesh_gen_ops._distance_to_segment(middle, head, tail)
+                           for head, tail in segments)
+            self.assertLess(distance, 1e-5)
+
+    def test_uvs_run_right_to_left(self):
+        self.select_chain(0)
+        obj = self.generate_columns(mesh_mode='SURFACE', mesh_generate_uvs=True)
+        me = obj.data
+        uv = me.uv_layers["UVMap"].data
+        k = self.COLUMNS + 1
+        for p in me.polygons:
+            for li in p.loop_indices:
+                c = me.loops[li].vertex_index % k
+                self.assertAlmostEqual(uv[li].uv.x, 1.0 - c / self.COLUMNS, places=5)
+
+    def test_individual_chains(self):
+        obj = self.generate_columns(mesh_mode='INDIVIDUAL', mesh_split_objects=False)
+        rows = self.rows(obj)
+        per_chain = self.BONES * self.SUBDIVISIONS + 1
+        self.assertEqual(len(rows), 2 * per_chain)
+        self.assert_even_rows(rows)
+        self.assertEqual(len(obj.data.polygons), 2 * (per_chain - 1) * self.COLUMNS)
+        self.assertEqual(piece_count(obj), 2)
+
+    def test_preview_follows_columns(self):
+        self.select_chain(0)
+        props = bpy.context.scene.rig_weaver_props
+        props.mesh_mode = 'SURFACE'
+        props.mesh_ribbon_width = 0.1
+        props.mesh_bone_subdivisions = self.SUBDIVISIONS
+        props.mesh_ribbon_columns = 1
+        self.assertEqual(bpy.ops.rig_weaver.preview_proxy_mesh(), {'FINISHED'})
+        props.mesh_ribbon_columns = self.COLUMNS
+        obj = bpy.data.objects[mesh_gen_ops._PREVIEW_OBJ_NAME]
+        rows = self.rows(obj)
+        self.assertEqual(len(rows), self.BONES * self.SUBDIVISIONS + 1)
+        self.assert_even_rows(rows)
+
+
 class PreviewOutsidePoseTest(unittest.TestCase):
     """Leaving Pose Mode discards the proxy mesh preview."""
 
