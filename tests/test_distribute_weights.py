@@ -10,7 +10,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 from src.operators import distribute_weights_ops
-from src.operators.mesh_gen_ops import _distance_to_segment
+from src.mesh_geometry import _distance_to_segment
 
 KEEP = 0.3
 REACH = 1.5

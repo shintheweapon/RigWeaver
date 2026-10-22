@@ -15,8 +15,9 @@ bl_info = {
 
 if "bpy" in locals():
     import importlib
-    from . import operators, prefs, ui, translations
+    from . import mesh_geometry, operators, prefs, ui, translations
     importlib.reload(prefs)
+    importlib.reload(mesh_geometry)
     importlib.reload(operators.extract_ops)
     importlib.reload(operators.mesh_gen_ops)
     importlib.reload(operators.rig_from_mesh_ops)

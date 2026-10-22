@@ -7,6 +7,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
+from src import mesh_geometry
 from src.operators import mesh_gen_ops
 
 
@@ -92,7 +93,7 @@ class WorldSpaceTest(unittest.TestCase):
         # _ribbon_from_chain writes each cross section as a (right, left) pair
         for right, left in zip(verts[0::2], verts[1::2]):
             centre = (right + left) / 2
-            distance = min(mesh_gen_ops._distance_to_segment(centre, head, tail)
+            distance = min(mesh_geometry._distance_to_segment(centre, head, tail)
                            for head, tail in self.segments)
             self.assertLess(distance, 1e-5)
             self.assertAlmostEqual((right - left).length, 0.1, places=5)
@@ -102,7 +103,7 @@ class WorldSpaceTest(unittest.TestCase):
         self.assertEqual(bpy.ops.rig_weaver.preview_proxy_mesh(), {'FINISHED'})
         obj = bpy.data.objects[mesh_gen_ops._PREVIEW_OBJ_NAME]
         for v in obj.data.vertices:
-            distance = min(mesh_gen_ops._distance_to_segment(obj.matrix_world @ v.co, head, tail)
+            distance = min(mesh_geometry._distance_to_segment(obj.matrix_world @ v.co, head, tail)
                            for head, tail in self.segments)
             self.assertLess(distance, 0.05 + 1e-5)
 
@@ -151,7 +152,7 @@ class RestPoseTest(unittest.TestCase):
 
     def assert_on_rest_bones(self, obj, tolerance):
         for v in obj.data.vertices:
-            distance = min(mesh_gen_ops._distance_to_segment(obj.matrix_world @ v.co, head, tail)
+            distance = min(mesh_geometry._distance_to_segment(obj.matrix_world @ v.co, head, tail)
                            for head, tail in self.rest_segments)
             self.assertLess(distance, tolerance)
 
@@ -226,7 +227,7 @@ class RibbonRollTest(unittest.TestCase):
         for name, direction, centre, width in found:
             bone = self.arm_obj.data.bones[name]
             self.assertLess((direction - self.world_x(bone)).length, 1e-5)
-            self.assertLess(mesh_gen_ops._distance_to_segment(
+            self.assertLess(mesh_geometry._distance_to_segment(
                 centre, matrix @ bone.head_local, matrix @ bone.tail_local), 1e-5)
             self.assertAlmostEqual(width, 0.1, places=5)
 
@@ -448,7 +449,7 @@ class RibbonColumnsTest(unittest.TestCase):
                     for b in self.arm_obj.data.bones if b.name.startswith("c0_")]
         for row in self.rows(obj):
             middle = row[self.COLUMNS // 2]
-            distance = min(mesh_gen_ops._distance_to_segment(middle, head, tail)
+            distance = min(mesh_geometry._distance_to_segment(middle, head, tail)
                            for head, tail in segments)
             self.assertLess(distance, 1e-5)
 
@@ -535,6 +536,20 @@ class PanelOrderTest(unittest.TestCase):
 
     def test_tree_hides_it(self):
         self.assertNotIn("mesh_ribbon_columns", self.drawn('TREE'))
+
+
+class TreeErrorTest(unittest.TestCase):
+    """A Tree mode failure reaches the user with its reason."""
+
+    def test_bridge_filter_removed_everything(self):
+        new_scene()
+        armature_with_chains([(0.0, 0.0, 2), (0.3, 0.0, 2), (0.6, 0.0, 2)])
+        props = bpy.context.scene.rig_weaver_props
+        props.mesh_mode = 'TREE'
+        props.mesh_tree_alpha_factor = 0.1
+        with self.assertRaises(RuntimeError) as caught:
+            bpy.ops.rig_weaver.generate_mesh()
+        self.assertIn("Bridge Filter removed all triangles", str(caught.exception))
 
 
 class PreviewOutsidePoseTest(unittest.TestCase):
@@ -715,12 +730,12 @@ def lateral_samplers(points):
         position (chain i is at t = i).
     """
     pts = np.array([list(p) for p in points], dtype=float)
-    second = mesh_gen_ops._solve_nc_spline_M(pts, False)
+    second = mesh_geometry._solve_nc_spline_M(pts, False)
     levels = [[p] for p in points]
     n = len(points)
     return {
-        'NATURAL_CUBIC': lambda t: Vector(mesh_gen_ops._nc_eval(t, pts, second, False)),
-        'CATMULL_ROM': lambda t: mesh_gen_ops._cr_col(levels, n, t, 1, False)[0],
+        'NATURAL_CUBIC': lambda t: Vector(mesh_geometry._nc_eval(t, pts, second, False)),
+        'CATMULL_ROM': lambda t: mesh_geometry._cr_col(levels, n, t, 1, False)[0],
     }
 
 
