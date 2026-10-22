@@ -487,6 +487,56 @@ class RibbonColumnsTest(unittest.TestCase):
         self.assert_even_rows(rows)
 
 
+class RecordingLayout:
+    """Stand-in for a panel layout that records ``prop`` calls in draw order."""
+
+    def __init__(self, names):
+        object.__setattr__(self, "names", names)
+
+    def prop(self, data, name, *args, **kwargs):
+        self.names.append(name)
+
+    def __getattr__(self, attr):
+        # box(), row(), column(), operator() and the rest: nested layouts
+        # draw into the same list; other calls draw nothing
+        return lambda *args, **kwargs: RecordingLayout(self.names)
+
+    def __setattr__(self, attr, value):
+        pass
+
+
+class PanelOrderTest(unittest.TestCase):
+    """Ribbon Columns sits under Longitudinal Subdivisions in Individual mode."""
+
+    def setUp(self):
+        new_scene()
+        armature_with_chains([(0.3, 0.0, 2)])
+
+    def drawn(self, mode):
+        """Return the setting names the RigWeaver panel draws, in order."""
+        from src.ui.panel import VIEW3D_PT_rig_weaver
+        bpy.context.scene.rig_weaver_props.mesh_mode = mode
+        names = []
+        panel = type("Panel", (), {"layout": RecordingLayout(names)})()
+        VIEW3D_PT_rig_weaver.draw(panel, bpy.context)
+        return names
+
+    def test_individual_under_longitudinal_subdivisions(self):
+        names = self.drawn('INDIVIDUAL')
+        self.assertEqual(names.count("mesh_ribbon_columns"), 1)
+        at = names.index("mesh_bone_subdivisions")
+        self.assertEqual(names[at + 1], "mesh_ribbon_columns")
+
+    def test_surface_after_extend_end(self):
+        names = self.drawn('SURFACE')
+        self.assertEqual(names.count("mesh_ribbon_columns"), 1)
+        at = names.index("mesh_ribbon_extend_end")
+        self.assertEqual(names[at + 1], "mesh_ribbon_columns")
+
+    def test_tree_hides_it(self):
+        self.assertNotIn("mesh_ribbon_columns", self.drawn('TREE'))
+
+
 class PreviewOutsidePoseTest(unittest.TestCase):
     """Leaving Pose Mode discards the proxy mesh preview."""
 
