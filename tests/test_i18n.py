@@ -25,7 +25,7 @@ PANEL_LABELS = (
 )
 COMMANDS = ("transfer_weights", "connect_to_child", "remove_empty_groups",
             "distribute_weights", "distribute_check_reach", "weight_paint_bones",
-            "select_used_bones", "set_bone_length")
+            "select_used_bones", "set_bone_length", "make_convex_collidable")
 
 
 def missing_translations():
@@ -51,7 +51,7 @@ def missing_translations():
 
     scene_options = [p for p in bpy.context.scene.rig_weaver_props.bl_rna.properties
                      if p.identifier.startswith(('transfer_', 'clean_', 'distribute_', 'length_',
-                                                   'mesh_ribbon_'))]
+                                                   'mesh_ribbon_', 'collidable_'))]
     preference_options = [p for p in prefs.RIG_WEAVER_preferences.bl_rna.properties
                           if p.identifier.startswith('connect_')]
     # Adjust Last Operation shows the commands' own options

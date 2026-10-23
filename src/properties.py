@@ -534,6 +534,17 @@ class RigWeaverProperties(PropertyGroup):
         default=True,
     )
 
+    # ── Convex Collidable (the panel passes the name to the operator) ───────
+    collidable_name: StringProperty(
+        name="Name",
+        description="Name of the new object; Set Collision later adds the type and bone",
+        default="Chest_hull",
+    )
+    ui_expand_collidable: BoolProperty(
+        name="Convex Collidable",
+        default=True,
+    )
+
 
 # ---------------------------------------------------------------------------
 # Registration

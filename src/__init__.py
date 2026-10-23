@@ -28,6 +28,7 @@ if "bpy" in locals():
     importlib.reload(operators.distribute_weights_ops)
     importlib.reload(operators.vg_clean_ops)
     importlib.reload(operators.bone_length_ops)
+    importlib.reload(operators.collidable_ops)
     importlib.reload(operators)
     # After the operators, as it imports bone_length_ops
     importlib.reload(properties)
