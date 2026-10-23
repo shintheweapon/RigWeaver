@@ -191,6 +191,22 @@ Result:
 - Children with Connected on are disconnected first, so they stay exactly where they are; unconnected children never move. A selected child keeps its head, so it no longer touches a parent whose length changed. `Connect to Child` can join bones again.
 - With the armature's X-Axis Mirror on, Blender also changes each bone's mirror bone (e.g. `arm.R` for `arm.L`); its connected children are disconnected too, and selecting both sides still scales each bone once.
 
+#### I. Convex Collidable (Mesh, Edit Mode)
+
+Makes a convex geometry collidable for Havok cloth (Tlarok's Havok physics exporter).
+
+1. Select the body mesh, enter Edit Mode and select the vertices the collidable should cover, e.g. the chest.
+2. In `RigWeaver > Convex Collidable`, set `Name` (default `Chest_hull`). Leave out `collision_`.
+3. Click `Make Convex Collidable`.
+4. With the new object active, use Tlarok's `Set Collision` (type Convex Geometry) to add the type and the bone: `Chest_hull` becomes `collision_convexgeom_Chest_hull_<bone>001`.
+
+Result:
+
+- A new object wraps the selected vertices in a closed convex hull of at most 256 triangles (Havok's limit for convex geometry). A larger hull is simplified (Decimate, then a new hull), which can move its surface by a few millimetres.
+- Its origin is at the hull's centre, with no rotation and a scale of 1, in the source's collection. It has no parent, modifier or material. When the name is taken, Blender adds `.001`.
+- The hull follows the mesh's Edit Mode shape (its rest shape). The source mesh is unchanged.
+- Afterwards the hull is active in Object Mode, ready for `Set Collision`.
+
 ### 4. GIF Walkthrough Slots (docs/media)
 
 #### Proxy Preview -> Generate Cycle
@@ -220,6 +236,7 @@ Result:
 - `Select Used Bones`: one or more selected meshes deformed by an armature, in Object Mode or Weight Paint mode.
 - `Connect to Child`: Armature in Edit Mode with selected bones.
 - `Bone Length`: Armature in Edit Mode with selected bones.
+- `Convex Collidable`: Mesh in Edit Mode with at least 4 selected vertices around a volume.
 - `Distribute Weights`: active object must be Mesh in Object Mode or Weight Paint mode, deformed by an armature with selected deform bones. Bones are clicked in Weight Paint with the armature also selected; `Enter Weight Paint` sets this up.
 
 ### 6. NumPy/GPU Notes
@@ -240,14 +257,17 @@ Result:
 │  ├─ blender_manifest.toml
 │  ├─ mesh_geometry.py
 │  ├─ prefs.py
+│  ├─ properties.py
 │  ├─ translations.py
 │  ├─ operators/
 │  │  ├─ bone_length_ops.py
+│  │  ├─ collidable_ops.py
 │  │  ├─ connect_bones_ops.py
 │  │  ├─ distribute_weights_ops.py
 │  │  ├─ extract_ops.py
 │  │  ├─ mesh_gen_ops.py
 │  │  ├─ rig_from_mesh_ops.py
+│  │  ├─ vg_clean_ops.py
 │  │  ├─ vg_select_ops.py
 │  │  └─ weight_transfer_ops.py
 │  └─ ui/
@@ -422,6 +442,22 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
 - 开启相连项的子骨骼会先关闭相连项，因此保持原位；未相连的子骨骼不会移动。选中的子骨骼保持头部位置，因此父骨骼长度改变后两者不再相接。可用 `连接到子骨骼` 重新连接。
 - 骨架开启 X 轴镜像时，Blender 会同时修改每块骨骼的镜像骨骼（如 `arm.L` 对应 `arm.R`）；其开启相连项的子骨骼也会关闭相连项；两侧都选中时每块骨骼只缩放一次。
 
+#### I. 凸壳碰撞体（网格对象，编辑模式）
+
+为 Havok 布料生成凸几何体碰撞体（配合 Tlarok 的 Havok physics exporter）。
+
+1. 选中身体网格，进入编辑模式，选中碰撞体要包住的顶点，例如胸部。
+2. 在 `RigWeaver > 凸壳碰撞体` 设置 `名称`（默认 `Chest_hull`），不要加 `collision_`。
+3. 点击 `生成凸壳碰撞体`。
+4. 新物体处于激活状态时，用 Tlarok 的 `Set Collision`（类型 Convex Geometry）加上类型和骨骼：`Chest_hull` 变为 `collision_convexgeom_Chest_hull_<骨骼>001`。
+
+结果：
+
+- 新物体用封闭的凸壳包住选中顶点，最多 256 个三角面（Havok 凸几何体的上限）。较大的凸壳会被简化（先精简再重新生成凸壳），表面可能移动几毫米。
+- 原点位于凸壳中心，无旋转，缩放为 1，与源网格在同一集合中；没有父级、修改器或材质。名称已被占用时，Blender 会加上 `.001`。
+- 凸壳按网格在编辑模式下的形状（静置形状）生成，源网格保持不变。
+- 完成后凸壳在物体模式下处于激活状态，可直接使用 `Set Collision`。
+
 ### 4. GIF 演示
 
 将文件放入下列路径后，README 会自动显示。
@@ -451,6 +487,7 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
 - `传递权重`：激活对象为网格，且在物体模式；源须是另一个由骨架变形的网格。
 - `连接到子骨骼`：骨架对象 + 编辑模式 + 已选骨骼。
 - `骨骼长度`：骨架对象 + 编辑模式 + 已选骨骼。
+- `凸壳碰撞体`：网格对象 + 编辑模式 + 至少 4 个围成体积的已选顶点。
 - `选择已使用的骨骼`：选中一个或多个由骨架变形的网格，物体模式或权重绘制模式。
 - `分配权重`：激活对象为网格，在物体模式或权重绘制模式，由骨架变形且骨架有已选的形变骨骼。骨骼在权重绘制模式下点选，此时骨架也须被选中；`进入权重绘制` 会完成这些设置。
 
@@ -472,14 +509,17 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
 │  ├─ blender_manifest.toml
 │  ├─ mesh_geometry.py
 │  ├─ prefs.py
+│  ├─ properties.py
 │  ├─ translations.py
 │  ├─ operators/
 │  │  ├─ bone_length_ops.py
+│  │  ├─ collidable_ops.py
 │  │  ├─ connect_bones_ops.py
 │  │  ├─ distribute_weights_ops.py
 │  │  ├─ extract_ops.py
 │  │  ├─ mesh_gen_ops.py
 │  │  ├─ rig_from_mesh_ops.py
+│  │  ├─ vg_clean_ops.py
 │  │  ├─ vg_select_ops.py
 │  │  └─ weight_transfer_ops.py
 │  └─ ui/

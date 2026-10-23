@@ -508,6 +508,50 @@ class VIEW3D_PT_weight_transfer(Panel):
                 col.label(text=text)
 
 
+class VIEW3D_PT_collidable(Panel):
+    """RigWeaver: wrap the selected vertices in a convex collidable hull."""
+    # Same header as VIEW3D_PT_rig_from_mesh; the box names the tool
+    bl_label = "RigWeaver"
+    bl_idname = "VIEW3D_PT_collidable"
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = "RigWeaver"
+
+    @classmethod
+    def poll(cls, context):
+        return context.object is not None and context.object.type == 'MESH'
+
+    def draw(self, context):
+        props = context.scene.rig_weaver_props
+        box = self.layout.box()
+        row = box.row()
+        row.prop(
+            props, "ui_expand_collidable",
+            icon='TRIA_DOWN' if props.ui_expand_collidable else 'TRIA_RIGHT',
+            icon_only=True, emboss=False,
+        )
+        row.label(text=iface_("Convex Collidable"), icon='MESH_ICOSPHERE')
+
+        if not props.ui_expand_collidable:
+            return
+
+        if context.object.mode != 'EDIT':
+            box.label(text=iface_("Requires Edit Mode"), icon='INFO')
+            box.operator(
+                "object.mode_set", text=iface_("Enter Edit Mode"),
+                icon='EDITMODE_HLT',
+            ).mode = 'EDIT'
+            return
+
+        box.label(text=iface_("Select the vertices to cover"), icon='INFO')
+        box.prop(props, "collidable_name")
+        row = box.row()
+        row.scale_y = 1.3
+        row.operator("rig_weaver.make_convex_collidable",
+                     text=iface_("Make Convex Collidable"),
+                     icon='MESH_ICOSPHERE').name = props.collidable_name
+
+
 class VIEW3D_PT_vg_select(Panel):
     """RigWeaver — Vertex Group Multi-Select (active mesh in Edit Mode)."""
     bl_label = "Vertex Group Select"
@@ -585,11 +629,13 @@ def register():
     bpy.utils.register_class(VIEW3D_PT_rig_weaver)
     bpy.utils.register_class(VIEW3D_PT_rig_from_mesh)
     bpy.utils.register_class(VIEW3D_PT_weight_transfer)
+    bpy.utils.register_class(VIEW3D_PT_collidable)
     bpy.utils.register_class(VIEW3D_PT_vg_select)
 
 
 def unregister():
     bpy.utils.unregister_class(VIEW3D_PT_vg_select)
+    bpy.utils.unregister_class(VIEW3D_PT_collidable)
     bpy.utils.unregister_class(VIEW3D_PT_weight_transfer)
     bpy.utils.unregister_class(VIEW3D_PT_rig_from_mesh)
     bpy.utils.unregister_class(VIEW3D_PT_rig_weaver)

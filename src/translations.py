@@ -425,6 +425,20 @@ _ZH_HANS: dict[tuple[str, str], str] = {
         "修改选中骨骼的长度。每块骨骼的头部和方向保持不变；开启相连项的子骨骼会先关闭相连项，以保持原位",
 
     # -----------------------------------------------------------------------
+    # Convex Collidable (Blender's own word for Convex Hull is 凸壳)
+    # -----------------------------------------------------------------------
+    ("*", "Make Convex Collidable"):        "生成凸壳碰撞体",
+    ("Operator", "Make Convex Collidable"): "生成凸壳碰撞体",
+    ("*", "Convex Collidable"):             "凸壳碰撞体",
+    ("*", "Select the vertices to cover"):  "选择要包住的顶点",
+
+    ("*", "Make a convex hull of the selected vertices, at most 256 triangles, as a new object"):
+        "将选中顶点生成凸壳（最多 256 个三角面），作为新物体",
+
+    ("*", "Name of the new object; Set Collision later adds the type and bone"):
+        "新物体的名称；之后 Set Collision 会加上类型和骨骼",
+
+    # -----------------------------------------------------------------------
     # Remove Empty Groups
     # -----------------------------------------------------------------------
     ("*", "Remove Empty Groups"):           "移除空顶点组",
