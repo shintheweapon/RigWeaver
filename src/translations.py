@@ -429,6 +429,8 @@ _ZH_HANS: dict[tuple[str, str], str] = {
     # -----------------------------------------------------------------------
     ("*", "Make Convex Collidable"):        "生成凸壳碰撞体",
     ("Operator", "Make Convex Collidable"): "生成凸壳碰撞体",
+    ("*", "Convex Collidable"):             "凸壳碰撞体",
+    ("*", "Select the vertices to cover"):  "选择要包住的顶点",
 
     ("*", "Make a convex hull of the selected vertices, at most 256 triangles, as a new object"):
         "将选中顶点生成凸壳（最多 256 个三角面），作为新物体",

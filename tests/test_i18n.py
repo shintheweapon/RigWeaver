@@ -22,6 +22,7 @@ PANEL_LABELS = (
     "Settings changed: check again", "{reaching} of {total} bones reach source weight",
     "{bone}: no source weight", "{bone}: needs Reach above {reach}",
     "Select Used Bones", "Bone Length", "Set Bone Length",
+    "Convex Collidable", "Select the vertices to cover", "Make Convex Collidable",
 )
 COMMANDS = ("transfer_weights", "connect_to_child", "remove_empty_groups",
             "distribute_weights", "distribute_check_reach", "weight_paint_bones",
