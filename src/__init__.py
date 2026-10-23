@@ -15,7 +15,7 @@ bl_info = {
 
 if "bpy" in locals():
     import importlib
-    from . import mesh_geometry, operators, prefs, ui, translations
+    from . import mesh_geometry, operators, prefs, properties, ui, translations
     importlib.reload(prefs)
     importlib.reload(mesh_geometry)
     importlib.reload(operators.extract_ops)
@@ -24,19 +24,25 @@ if "bpy" in locals():
     importlib.reload(operators.vg_select_ops)
     importlib.reload(operators.weight_transfer_ops)
     importlib.reload(operators.connect_bones_ops)
+    # vg_clean_ops imports from distribute_weights_ops, so after it
+    importlib.reload(operators.distribute_weights_ops)
     importlib.reload(operators.vg_clean_ops)
+    importlib.reload(operators.bone_length_ops)
     importlib.reload(operators)
+    # After the operators, as it imports bone_length_ops
+    importlib.reload(properties)
     importlib.reload(ui.panel)
     importlib.reload(ui)
     importlib.reload(translations)
 else:
-    from . import operators, prefs, ui, translations
+    from . import operators, prefs, properties, ui, translations
 
 import bpy
 
 
 def register():
     bpy.utils.register_class(prefs.RIG_WEAVER_preferences)
+    properties.register()
     operators.register()
     ui.register()
     # After the commands, so their names and tooltips can be added in the
@@ -53,6 +59,7 @@ def unregister():
     bpy.app.translations.unregister(__name__)
     ui.unregister()
     operators.unregister()
+    properties.unregister()
     bpy.utils.unregister_class(prefs.RIG_WEAVER_preferences)
 
 
