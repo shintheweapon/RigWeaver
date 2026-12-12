@@ -84,6 +84,10 @@ _ZH_HANS: dict[tuple[str, str], str] = {
           "0 = fully straight, 1 = full spline curvature."):
         "表面轮廓在直线（线性）与曲线（样条）之间的混合程度。0 = 完全直线，1 = 完整样条曲率。",
     ("*", "Ribbon Width"):              "带状宽度",
+    ("*", "Ribbon Roll"):               "带状扭转",
+    ("*", "Extend Start"):              "起始延伸",
+    ("*", "Extend End"):                "末端延伸",
+    ("*", "Ribbon Columns"):            "带状列数",
     ("*", "Gap Factor"):                "间隙系数",
     ("*", "Bridge Filter"):             "桥接过滤",
     ("*", "Weight Radius"):             "权重半径",
@@ -134,8 +138,9 @@ _ZH_HANS: dict[tuple[str, str], str] = {
         "RigWeaver：自然三次样条插值依赖 NumPy，但当前 Blender 版本未提供该模块。",
 
     ("*", "Regenerate geometry of existing proxy mesh object(s) from this armature "
-          "using current settings and selected bones, preserving modifiers and transforms"):
-        "使用当前设置和选中的骨骼，重新生成现有简化网格对象的几何体，并保留修改器和变换。",
+          "using current settings and selected bones, preserving modifiers, transforms, "
+          "material slots and vertex group names (non-bone groups come back empty)"):
+        "使用当前设置和选中的骨骼，重新生成现有简化网格对象的几何体，并保留修改器、变换、材质槽和顶点组名称（非骨骼顶点组会被清空）。",
 
         ("*", "Generate a wireframe preview of the proxy mesh shape. "
          "No rigging or modifiers are applied. Adjust settings and preview again "
@@ -151,8 +156,12 @@ _ZH_HANS: dict[tuple[str, str], str] = {
     ("*", "Toggle this vertex group in/out of the active selection set"):
         "将此顶点组移入选集或移出",
 
-    ("*", "Select vertices in all vertex groups"):   "选中所有顶点组",
-    ("*", "Deselect all vertex groups"):             "取消全选",
+    ("*", "Check the vertex groups the filter shows (all when there is no filter)"):
+        "勾选过滤后显示的顶点组（无过滤时为全部）",
+    ("*", "Uncheck the vertex groups the filter shows (all when there is no filter)"):
+        "取消勾选过滤后显示的顶点组（无过滤时为全部）",
+    ("*", "Show only the vertex groups whose names match (* and ? are wildcards)"):
+        "只显示名称匹配的顶点组（* 和 ? 为通配符）",
 
     ("*", "Toggle a live Weight Paint preview of the blended vertex group weights"):
         "开关混合顶点组权重的实时权重绘制预览",
@@ -205,6 +214,23 @@ _ZH_HANS: dict[tuple[str, str], str] = {
 
     ("*", "Width of the ribbon mesh generated from a single bone chain"):
         "单条骨骼链生成的带状网格宽度",
+
+    ("*", "Turn each ribbon around its bones. At 0 the ribbon's width runs "
+          "along each bone's X axis. A positive angle turns it the same way "
+          "as a positive bone Roll in Edit Mode"):
+        "让每条带状网格绕其骨骼转动。为 0 时带状宽度沿每根骨骼的 X 轴方向。正角度与编辑模式中骨骼扭转（滚动）为正时的转动方向相同",
+
+    ("*", "Lengthen each ribbon past the first bone's head by this distance, "
+          "along that bone"):
+        "让每条带状网格沿第一根骨骼方向，越过其头部延长此距离",
+
+    ("*", "Lengthen each ribbon past the last bone's tail by this distance, "
+          "along that bone"):
+        "让每条带状网格沿最后一根骨骼方向，越过其尾端延长此距离",
+
+    ("*", "Split each ribbon into this many columns across its width. "
+          "1 = one quad wide"):
+        "将每条带状网格沿宽度方向分成此数量的列。1 = 一个四边形宽",
 
     ("*", "A gap larger than this multiple of the median inter-chain distance "
           "is treated as a strip boundary"):
@@ -313,8 +339,8 @@ _ZH_HANS: dict[tuple[str, str], str] = {
         "每条骨骼链的骨骼数量（由顶到底的细分数）",
 
     ("*", "Axis that points from the bottom to the top of the garment. "
-          "AUTO detects the principal axis via PCA (requires NumPy)."):
-        "从服装底部指向顶部的轴向。AUTO 模式通过 PCA 自动检测主轴（需要 NumPy）。",
+          "AUTO takes the mesh's main axis closest to vertical, via PCA (requires NumPy)."):
+        "从服装底部指向顶部的轴向。AUTO 模式通过 PCA 取网格最接近竖直方向的主轴（需要 NumPy）。",
 
     ("*", "Create one vertex group per bone and add an Armature modifier "
           "to the source mesh, making it immediately deform-ready."):
@@ -327,11 +353,243 @@ _ZH_HANS: dict[tuple[str, str], str] = {
     ("*", "Base name for the generated armature object and its bones"):
         "生成的骨架对象及其骨骼的词干名称",
 
-    ("*", "Detect automatically via PCA (requires NumPy)"):
-        "通过 PCA 自动检测（需要 NumPy）",
+    ("*", "The mesh's main axis closest to vertical, via PCA (requires NumPy)"):
+        "通过 PCA 取网格最接近竖直方向的主轴（需要 NumPy）",
+
+    # -----------------------------------------------------------------------
+    # Transfer Weights (terms Blender already translates use Blender's words)
+    # -----------------------------------------------------------------------
+    ("*", "Transfer Weights"):              "传递权重",
+    ("*", "Source"):                        "源",
+    ("*", "Vertex Mapping"):                "顶点映射",
+    ("*", "Normalize Weights"):             "规格化权重",
+    ("*", "Add Armature Modifier"):         "添加骨架修改器",
+
+    ("*", "Mesh whose deform bone weights are copied to the active mesh"):
+        "将其形变骨骼权重复制到当前激活网格的源网格",
+
+    ("*", "How each target vertex finds its source weights"):
+        "每个目标顶点获取源权重的方式",
+
+    ("*", "Make the copied bone weights of each vertex add up to 1"):
+        "使每个顶点复制得到的骨骼权重之和为 1",
+
+    ("*", "Point an Armature modifier on the active mesh at the source's armature, "
+          "reusing one that already does"):
+        "让当前激活网格上的骨架修改器指向源网格的骨架（已有指向该骨架的修改器时直接沿用）",
+
+    ("*", "Copy the source mesh's deform bone weights to the active mesh, matched by "
+          "group name. Other groups on the active mesh are kept."):
+        "将源网格的形变骨骼权重按组名复制到当前激活网格，激活网格上的其他顶点组保持不变。",
+
+    # -----------------------------------------------------------------------
+    # Connect to Child
+    # -----------------------------------------------------------------------
+    ("*", "Connect to Child"):              "连接到子骨骼",
+    # Command name in menus and search (Blender looks it up under "Operator")
+    ("Operator", "Connect to Child"):       "连接到子骨骼",
+    ("*", "Set Connected"):                 "设为相连项",
+    ("*", "Requires Edit Mode"):            "需要编辑模式",
+    ("*", "Enter Edit Mode"):               "切换至编辑模式",
+
+    ("*", "Move each selected bone's tail onto the head of its only child, so the "
+          "child stays where it is. Bones with several children are skipped"):
+        "将每块选中骨骼的尾部移到其唯一子骨骼的头部，子骨骼位置保持不变。有多个子骨骼的骨骼将被跳过",
+
+    ("*", "After Connect to Child moves a bone's tail onto its child's head, "
+          "also tick the child's Connected option"):
+        "“连接到子骨骼”将骨骼尾部移到子骨骼头部后，同时勾选子骨骼的“相连项”",
+
+    # -----------------------------------------------------------------------
+    # Bone Length ("Set" alone is Blender's 开始, so the modes say "Length")
+    # -----------------------------------------------------------------------
+    ("*", "Bone Length"):                   "骨骼长度",
+    ("*", "Set Bone Length"):               "设置骨骼长度",
+    ("Operator", "Set Bone Length"):        "设置骨骼长度",
+    ("*", "Set Length"):                    "设置长度",
+    ("*", "Scale Length"):                  "缩放长度",
+
+    ("*", "Every selected bone gets the same length"):
+        "每块选中骨骼设为相同长度",
+
+    ("*", "Each selected bone's length is multiplied by the factor"):
+        "每块选中骨骼的长度乘以系数",
+
+    ("*", "Give every selected bone one length, or scale each bone's own length"):
+        "为所有选中骨骼设置同一长度，或按系数缩放每块骨骼自身的长度",
+
+    ("*", "The length every selected bone gets"):
+        "每块选中骨骼得到的长度",
+
+    ("*", "What each selected bone's length is multiplied by"):
+        "每块选中骨骼的长度所乘的系数",
+
+    ("*", "Change the length of the selected bones. Each bone keeps its head and "
+          "direction; connected children are disconnected first so they stay in place"):
+        "修改选中骨骼的长度。每块骨骼的头部和方向保持不变；开启相连项的子骨骼会先关闭相连项，以保持原位",
+
+    # -----------------------------------------------------------------------
+    # Convex Collidable (Blender's own word for Convex Hull is 凸壳)
+    # -----------------------------------------------------------------------
+    ("*", "Make Convex Collidable"):        "生成凸壳碰撞体",
+    ("Operator", "Make Convex Collidable"): "生成凸壳碰撞体",
+    ("*", "Convex Collidable"):             "凸壳碰撞体",
+    ("*", "Select the vertices to cover"):  "选择要包住的顶点",
+
+    ("*", "Make a convex hull of the selected vertices, at most 256 triangles, as a new object"):
+        "将选中顶点生成凸壳（最多 256 个三角面），作为新物体",
+
+    ("*", "Name of the new object; Set Collision later adds the type and bone"):
+        "新物体的名称；之后 Set Collision 会加上类型和骨骼",
+
+    # -----------------------------------------------------------------------
+    # Remove Empty Groups
+    # -----------------------------------------------------------------------
+    ("*", "Remove Empty Groups"):           "移除空顶点组",
+    # Command name in menus and search (Blender looks it up under "Operator")
+    ("Operator", "Remove Empty Groups"):    "移除空顶点组",
+    ("*", "Keep Locked Groups"):            "保留已锁定的组",
+    ("*", "Keep Groups Used by Modifiers"): "保留修改器使用的组",
+
+    ("*", "Delete the vertex groups of the selected meshes in which no vertex has a "
+          "weight above 0"):
+        "删除所选网格中没有任何顶点权重大于 0 的顶点组",
+
+    ("*", "Remove Empty Groups leaves locked vertex groups in place"):
+        "“移除空顶点组”保留已锁定的顶点组",
+
+    ("*", "Remove Empty Groups leaves groups that a modifier, cloth, soft body or "
+          "particle setting, shape key or Geometry Nodes attribute input names"):
+        "“移除空顶点组”保留被修改器、布料、软体或粒子设置、形态键或几何节点属性输入引用的组",
+
+    # Select Used Bones
+    ("*", "Select Used Bones"):             "选择已使用的骨骼",
+    ("Operator", "Select Used Bones"):      "选择已使用的骨骼",
+
+    ("*", "Select the deform bones whose vertex groups have a weight above 0 on the "
+          "selected meshes, and deselect the other bones of their armatures. From "
+          "Object Mode it switches the armature to Pose Mode; in Weight Paint it also "
+          "selects the armature, so the selected bones show"):
+        "选择在所选网格上顶点组权重大于 0 的形变骨骼，并取消选择其骨架中的其他骨骼。"
+        "在物体模式下会把骨架切换到姿态模式；在权重绘制模式下会同时选中骨架，以便显示选中的骨骼",
+
+    # -----------------------------------------------------------------------
+    # Distribute Weights
+    # -----------------------------------------------------------------------
+    ("*", "Distribute Weights"):            "分配权重",
+    # Command names in menus and search (Blender looks them up under "Operator")
+    ("Operator", "Distribute Weights"):     "分配权重",
+    ("Operator", "Check Reach"):            "检查范围",
+    ("Operator", "Enter Weight Paint"):     "进入权重绘制",
+    ("*", "Parent Bones"):                  "父骨骼",
+    ("*", "Group"):                         "组",
+    ("*", "Source Group"):                  "源顶点组",
+    ("*", "Source Keeps"):                  "源保留",
+    ("*", "Reach (× Bone Length)"):         "范围（× 骨骼长度）",
+    ("*", "Only Selected Vertices"):        "仅选中的顶点",
+    ("*", "Requires Object Mode or Weight Paint"): "需要物体模式或权重绘制模式",
+    ("*", "Check Reach"):                   "检查范围",
+    ("*", "Enter Weight Paint"):            "进入权重绘制",
+    ("*", "Make Bones Selectable"):         "使骨骼可选",
+
+    # Panel hints
+    ("*", "The mesh has no armature"):      "网格没有骨架",
+    ("*", "Select the new bones in Weight Paint"): "在权重绘制模式下选择新骨骼",
+    ("*", "The armature isn't selected"):   "骨架未被选中",
+    ("*", "The armature is hidden"):        "骨架已隐藏",
+    ("*", "The armature can't be selected"): "骨架不可选",
+    ("*", "Unhide it in the Outliner"):     "请在大纲视图中取消隐藏",
+    ("*", "Turn its selection on in the Outliner"): "请在大纲视图中开启其可选性",
+    ("*", "Ctrl+click the new bones"):      "按 Ctrl+点击 选择新骨骼",
+    ("*", "{source} → {count} bone(s)"):    "{source} → {count} 块骨骼",
+    ("*", "+{count} more"):                 "还有 {count} 项",
+    ("*", "Settings changed: check again"): "设置已更改：请重新检查",
+    ("*", "{reaching} of {total} bones reach source weight"):
+        "{total} 块骨骼中有 {reaching} 块能触及源权重",
+    ("*", "{bone}: no source weight"):      "{bone}：没有源权重",
+    ("*", "{bone}: needs Reach above {reach}"): "{bone}：范围需大于 {reach}",
+
+    ("*", "Where the selected bones take their weight from"):
+        "选中骨骼的权重来源",
+
+    ("*", "Each selected bone takes weight from its nearest unselected parent "
+          "bone, e.g. sleeve bones from the forearm"):
+        "每块选中骨骼从离它最近的未选中父骨骼获取权重，例如袖子骨骼从前臂获取",
+
+    ("*", "All selected bones take weight from one vertex group"):
+        "所有选中骨骼从同一个顶点组获取权重",
+
+    ("*", "The vertex group the selected bones take weight from"):
+        "选中骨骼获取权重的顶点组",
+
+    ("*", "How much of its weight the source bone keeps on vertices at a new "
+          "bone. 0.3 keeps 30% and moves 70%; 0 moves all of it; 1 moves nothing. "
+          "Further from the bones, less moves"):
+        "在新骨骼处的顶点上，源骨骼保留多少权重。0.3 表示保留 30%、移走 70%；0 表示全部移走；"
+        "1 表示不移动。离骨骼越远，移走的越少",
+
+    ("*", "How far from each new bone vertices give it weight, as a multiple of "
+          "that bone's length. At 1.5, a 0.2 m bone reaches 0.3 m. Raise it when "
+          "a bone gets no weight; Check Reach shows how much"):
+        "每块新骨骼从多远的顶点获取权重，以该骨骼长度的倍数表示。为 1.5 时，0.2 m 的骨骼"
+        "可触及 0.3 m。骨骼没有得到权重时调大此值；“检查范围”会显示所需数值",
+
+    ("*", "Change only the selected vertices (selected in Edit Mode, or with the "
+          "vertex selection mask in Weight Paint). Off: every vertex within reach"):
+        "只修改选中的顶点（在编辑模式中选择，或在权重绘制中用顶点选择遮罩选择）。"
+        "关闭时：修改范围内的所有顶点",
+
+    ("*", "Move weight from a source group onto the selected bones of the mesh's "
+          "armature, split by distance. The source keeps a share, and each vertex "
+          "keeps its total weight. Select the new bones in Weight Paint mode with "
+          "Ctrl+click"):
+        "将源顶点组的权重按距离分配到网格骨架的选中骨骼上。源保留一部分权重，每个顶点的权重总和不变。"
+        "在权重绘制模式下按 Ctrl+点击 选择新骨骼",
+
+    ("*", "For each selected bone, check whether vertices with source weight are "
+          "within its reach, and show the Reach a bone needs when they are not. "
+          "Changes nothing"):
+        "检查每块选中骨骼的范围内是否有带源权重的顶点，没有时显示该骨骼所需的范围。不做任何修改",
+
+    ("*", "Select the mesh's armature together with the mesh and enter Weight Paint, "
+          "so Ctrl+click selects bones"):
+        "同时选中网格的骨架和网格并进入权重绘制，以便按 Ctrl+点击 选择骨骼",
 }
 
 translations_dict: dict[str, dict] = {
     "zh_CN":   _ZH_HANS,
     "zh_HANS": _ZH_HANS,
 }
+
+
+def with_command_entries(table: dict[tuple[str, str], str],
+                         commands) -> dict[tuple[str, str], str]:
+    """
+    Add each command's name and tooltip under the command's own context.
+
+    Blender looks up a command's tooltip, and its name in menus and F3 search,
+    in the command's translation context ("Operator"), not the default one.
+    The texts above are under the default context, so each one a command uses
+    is copied to that context.
+
+    Parameters
+    ----------
+    table : dict of (str, str) to str
+        A locale's table, keyed by (context, English).
+    commands : iterable of bpy.types.Struct
+        The registered commands' RNA types (``bpy.ops.<prefix>.<name>.get_rna_type()``).
+
+    Returns
+    -------
+    dict of (str, str) to str
+        A copy of ``table`` with the added entries. Texts with no default-context
+        entry, and texts that already have one in the command's context, are
+        left as they are.
+    """
+    result = dict(table)
+    for rna in commands:
+        for text in (rna.name, rna.description):
+            key = (rna.translation_context, text)
+            if ("*", text) in result and key not in result:
+                result[key] = result[("*", text)]
+    return result

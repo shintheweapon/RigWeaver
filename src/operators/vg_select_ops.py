@@ -7,7 +7,9 @@ operators, which Blender allows unconditionally.
 """
 from __future__ import annotations
 
+import fnmatch
 import json
+import re
 
 import bpy
 import bmesh
@@ -26,17 +28,46 @@ def _load_selected(obj) -> set[str]:
         return set()
 
 
+def filtered_group_names(obj) -> list[str]:
+    """
+    Names of the vertex groups the selector's filter shows, in list order.
+
+    The match is Blender's own list filter: the filter text with ``*`` added
+    at both ends, ``*`` and ``?`` as wildcards, case ignored. The list, All
+    and None all use this, so what is shown and what they act on agree.
+
+    Parameters
+    ----------
+    obj : bpy.types.Object
+        A mesh object with ``vg_filter``.
+
+    Returns
+    -------
+    list of str
+        Every group name when the filter is empty.
+    """
+    names = [vg.name for vg in obj.vertex_groups]
+    pattern = obj.vg_filter
+    if not pattern:
+        return names
+    regex = re.compile(fnmatch.translate("*" + pattern + "*"), re.IGNORECASE)
+    return [n for n in names if regex.match(n)]
+
+
 # ---------------------------------------------------------------------------
 # Core selection helper
 # ---------------------------------------------------------------------------
 
-def _apply_vg_selection(obj: bpy.types.Object) -> None:
+def _apply_vg_selection(obj: bpy.types.Object) -> bool:
     """
     Set Edit Mode vertex selection to exactly the checked vertex groups.
 
     A vertex is selected iff it belongs to at least one group whose name is
     in the JSON set stored on obj.vg_selected_groups.
     Requires obj to be a MESH in EDIT mode.
+
+    Returns True if vertex weight data was found, False if the mesh has no
+    deform layer (caller may want to warn the user in that case).
     """
     selected_names: set[str] = _load_selected(obj)
     selected_indices: set[int] = {
@@ -49,14 +80,16 @@ def _apply_vg_selection(obj: bpy.types.Object) -> None:
     bm = bmesh.from_edit_mesh(me)
     deform_layer = bm.verts.layers.deform.active
 
+    if deform_layer is None:
+        bmesh.update_edit_mesh(me, loop_triangles=False, destructive=False)
+        return False
+
     for vert in bm.verts:
-        vert.select = (
-            deform_layer is not None
-            and any(gi in selected_indices for gi in vert[deform_layer].keys())
-        )
+        vert.select = any(gi in selected_indices for gi in vert[deform_layer].keys())
 
     bm.select_flush_mode()
     bmesh.update_edit_mesh(me, loop_triangles=False, destructive=False)
+    return True
 
 
 # ---------------------------------------------------------------------------
@@ -142,7 +175,8 @@ class BONE_OT_vg_toggle(Operator):
             selected.add(self.group_name)
 
         obj.vg_selected_groups = json.dumps(sorted(selected))
-        _apply_vg_selection(obj)
+        if not _apply_vg_selection(obj):
+            self.report({'WARNING'}, "RigWeaver: No vertex weight data on this mesh.")
         return {'FINISHED'}
 
 
@@ -151,7 +185,7 @@ class BONE_OT_vg_toggle(Operator):
 # ---------------------------------------------------------------------------
 
 class BONE_OT_vg_select_all(Operator):
-    """Select vertices in all vertex groups"""
+    """Check the vertex groups the filter shows (all when there is no filter)"""
     bl_idname = "rig_weaver.vg_select_all"
     bl_label = "All"
     bl_options = {'REGISTER', 'UNDO'}
@@ -164,15 +198,16 @@ class BONE_OT_vg_select_all(Operator):
 
     def execute(self, context):
         obj = context.object
-        obj.vg_selected_groups = json.dumps(
-            sorted(vg.name for vg in obj.vertex_groups)
-        )
-        _apply_vg_selection(obj)
+        # Groups checked earlier stay checked, shown or not
+        checked = _load_selected(obj) | set(filtered_group_names(obj))
+        obj.vg_selected_groups = json.dumps(sorted(checked))
+        if not _apply_vg_selection(obj):
+            self.report({'WARNING'}, "RigWeaver: No vertex weight data on this mesh.")
         return {'FINISHED'}
 
 
 class BONE_OT_vg_select_none(Operator):
-    """Deselect all vertex groups"""
+    """Uncheck the vertex groups the filter shows (all when there is no filter)"""
     bl_idname = "rig_weaver.vg_select_none"
     bl_label = "None"
     bl_options = {'REGISTER', 'UNDO'}
@@ -185,7 +220,8 @@ class BONE_OT_vg_select_none(Operator):
 
     def execute(self, context):
         obj = context.object
-        obj.vg_selected_groups = "[]"
+        checked = _load_selected(obj) - set(filtered_group_names(obj))
+        obj.vg_selected_groups = json.dumps(sorted(checked))
         _apply_vg_selection(obj)
         return {'FINISHED'}
 
@@ -322,6 +358,13 @@ def register():
         description="JSON list of vertex group names active in the RigWeaver selector",
         default="[]",
     )
+    # The selector list's filter; on the object so All and None can read it
+    bpy.types.Object.vg_filter = StringProperty(
+        name="Filter by Name",
+        description="Show only the vertex groups whose names match (* and ? are wildcards)",
+        default="",
+        options={'TEXTEDIT_UPDATE'},
+    )
     bpy.types.Object.vg_mix_blend_mode = EnumProperty(
         name="Blend Mode",
         description="How to combine weights from multiple groups",
@@ -359,6 +402,7 @@ def register():
 def unregister():
     for attr in (
         "vg_selected_groups",
+        "vg_filter",
         "vg_mix_blend_mode",
         "vg_mix_target_name",
         "vg_mix_remove_srcs",
