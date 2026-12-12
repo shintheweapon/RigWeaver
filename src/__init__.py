@@ -5,7 +5,7 @@ Bone extraction and simulation proxy mesh tools.
 
 bl_info = {
     "name": "RigWeaver",
-    "author": "theweapon",
+    "author": "shintheweapon",
     "version": (0, 2, 0),
     "blender": (4, 5, 0),
     "location": "View3D > Sidebar > RigWeaver",
