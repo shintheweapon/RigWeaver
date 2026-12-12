@@ -16,25 +16,23 @@ RigWeaver helps you:
 ### 1. Requirements
 
 - Blender 4.5.0+
-- RigWeaver extension package (`dist
-ig_weaver-<version>.zip`)
+- RigWeaver extension package (`dist\rig_weaver-<version>.zip`)
 - Optional: NumPy (needed for some AUTO/TREE features)
 - Optional: GPU support for viewport preview overlays
 
 ### 2. Install
 
 1. Build package:
-   - Run `.uild.ps1` in the repo folder (PowerShell).
+   - Run `.\build.ps1` in the repo folder (PowerShell).
 2. Install in Blender:
    - `Edit > Preferences > Get Extensions`, menu at the top right, `Install from Disk`
-   - Select the built zip: `dist
-ig_weaver-<version>.zip`.
+   - Select the built zip: `dist\rig_weaver-<version>.zip`.
    - Or drag and drop `rig_weaver-<version>.zip` into the viewport.
 3. Open `3D Viewport > Sidebar (N) > RigWeaver`.
 
 Build:
 
-- `build.ps1` runs Blender's extension build on `src` and writes `dist/rig_weaver-<version>.zip`, then checks the zip's layout. It needs the path to your blender.exe: pass it with `-Blender "<path to blender.exe>"`, or put it on the first line of `build.local.txt` next to `build.ps1` (git-ignored, so the path stays on your machine).
+- `build.ps1` runs Blender's extension build on `src` and writes `dist\rig_weaver-<version>.zip`, then checks the zip's layout. It needs the path to your blender.exe: pass it with `-Blender "<path to blender.exe>"`, or put it on the first line of `build.local.txt` next to `build.ps1` (git-ignored, so the path stays on your machine).
 
 ### 3. Main Workflows
 
@@ -284,25 +282,23 @@ Result:
 ### 1. 环境要求
 
 - Blender 4.5.0+
-- RigWeaver 扩展包（`dist
-ig_weaver-<version>.zip`）
+- RigWeaver 扩展包（`dist\rig_weaver-<version>.zip`）
 - 可选：NumPy（部分 AUTO/TREE 功能需要）
 - 可选：GPU 预览叠加支持
 
 ### 2. 安装
 
 1. 打包：
-   - 在仓库文件夹中运行 `.uild.ps1`（PowerShell）。
+   - 在仓库文件夹中运行 `.\build.ps1`（PowerShell）。
 2. 在 Blender 安装：
    - `编辑 > 偏好设置 > 获取扩展`，右上角菜单，`从磁盘安装`
-   - 选择生成的 zip：`dist
-ig_weaver-<version>.zip`。
+   - 选择生成的 zip：`dist\rig_weaver-<version>.zip`。
    - 或者拖拽 `rig_weaver-<version>.zip` 到 Blender。
 3. 打开 `3D 视图 > 侧边栏(N) > RigWeaver`。
 
 构建：
 
-- `build.ps1` 对 `src` 运行 Blender 的扩展构建，生成 `dist/rig_weaver-<version>.zip`，并检查 zip 的结构。需要 blender.exe 的路径：用 `-Blender "<blender.exe 的路径>"` 指定，或写在 `build.ps1` 旁 `build.local.txt` 的第一行（该文件被 git 忽略，路径只留在你的电脑上）。
+- `build.ps1` 对 `src` 运行 Blender 的扩展构建，生成 `dist\rig_weaver-<version>.zip`，并检查 zip 的结构。需要 blender.exe 的路径：用 `-Blender "<blender.exe 的路径>"` 指定，或写在 `build.ps1` 旁 `build.local.txt` 的第一行（该文件被 git 忽略，路径只留在你的电脑上）。
 
 ### 3. 核心流程
 
@@ -382,6 +378,16 @@ ig_weaver-<version>.zip`。
 结果：
 
 - 当前激活网格按组名获得源网格的形变骨骼权重（取自源网格的静止形状）。激活网格上的其他顶点组（如固定组）保持不变。
+
+移除空顶点组（在同一面板中）：
+
+1. 选中一个或多个网格（物体模式）。
+2. 可选：`保留已锁定的组` 和 `保留修改器使用的组`（默认都开启）。后者保留被修改器、布料、软体或粒子设置（如布料固定组）、形态键或几何节点属性输入引用的组。
+3. 点击 `移除空顶点组`。
+
+结果：
+
+- 所选网格中没有任何顶点权重大于 0 的顶点组会被删除（保留的组除外）。在任何地方有大于 0 权重的组保持不变。
 
 选择已使用的骨骼（在同一面板中；权重绘制模式下也会显示）：
 
@@ -484,6 +490,7 @@ ig_weaver-<version>.zip`。
 - `从网格生成绑定`：激活对象为网格，且在物体模式。
 - `顶点组选择`：网格对象，编辑模式或权重绘制模式。
 - `传递权重`：激活对象为网格，且在物体模式；源须是另一个由骨架变形的网格。
+- `移除空顶点组`：选中一个或多个网格，物体模式。
 - `连接到子骨骼`：骨架对象 + 编辑模式 + 已选骨骼。
 - `骨骼长度`：骨架对象 + 编辑模式 + 已选骨骼。
 - `凸壳碰撞体`：网格对象 + 编辑模式 + 至少 4 个围成体积的已选顶点。
