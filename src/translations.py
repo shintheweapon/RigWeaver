@@ -156,8 +156,12 @@ _ZH_HANS: dict[tuple[str, str], str] = {
     ("*", "Toggle this vertex group in/out of the active selection set"):
         "将此顶点组移入选集或移出",
 
-    ("*", "Select vertices in all vertex groups"):   "选中所有顶点组",
-    ("*", "Deselect all vertex groups"):             "取消全选",
+    ("*", "Check the vertex groups the filter shows (all when there is no filter)"):
+        "勾选过滤后显示的顶点组（无过滤时为全部）",
+    ("*", "Uncheck the vertex groups the filter shows (all when there is no filter)"):
+        "取消勾选过滤后显示的顶点组（无过滤时为全部）",
+    ("*", "Show only the vertex groups whose names match (* and ? are wildcards)"):
+        "只显示名称匹配的顶点组（* 和 ? 为通配符）",
 
     ("*", "Toggle a live Weight Paint preview of the blended vertex group weights"):
         "开关混合顶点组权重的实时权重绘制预览",

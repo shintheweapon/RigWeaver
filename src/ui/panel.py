@@ -9,7 +9,7 @@ from bpy.app.translations import pgettext_iface as iface_
 from bpy.types import Panel
 
 from .. import prefs
-from ..operators import distribute_weights_ops
+from ..operators import distribute_weights_ops, vg_select_ops
 
 try:
     import numpy as _np
@@ -24,7 +24,15 @@ class RIG_WEAVER_UL_vg_list(bpy.types.UIList):
     use_filter_show = True
 
     def draw_filter(self, context, layout):
-        layout.prop(self, "filter_name", text="", icon='VIEWZOOM')
+        # The filter lives on the object (not the list's own filter_name),
+        # so All and None can act on what it shows
+        layout.prop(context.object, "vg_filter", text="", icon='VIEWZOOM')
+
+    def filter_items(self, context, data, propname):
+        shown = set(vg_select_ops.filtered_group_names(data))
+        groups = getattr(data, propname)
+        flags = [self.bitflag_filter_item if vg.name in shown else 0 for vg in groups]
+        return flags, []
 
     def draw_item(self, context, layout, data, item, icon,
                   active_data, active_propname, index=0):

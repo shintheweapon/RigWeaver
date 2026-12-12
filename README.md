@@ -99,7 +99,8 @@ Result:
 
 1. Select mesh with vertex groups.
 2. Enter Edit Mode.
-3. In `Vertex Group Select`, check groups, set:
+3. In `Vertex Group Select`, check groups (`All` and `None` act on the groups the list's filter shows; groups checked
+   earlier stay checked), set:
    - `Blend Mode`
    - `Target`
    - `Remove Source Groups`
@@ -360,7 +361,7 @@ ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置�
 
 1. 选中带顶点组的网格。
 2. 进入编辑模式。
-3. 在 `顶点组选择` 中勾选并设置：
+3. 在 `顶点组选择` 中勾选（`全部` 和 `无` 只作用于列表过滤后显示的顶点组；之前已勾选的保持勾选）并设置：
    - `混合模式`
    - `目标`
    - `删除源组❗`
