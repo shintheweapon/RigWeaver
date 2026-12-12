@@ -10,3 +10,6 @@ Thumbs.db
 
 # Build output
 dist/
+
+# This machine's Blender path for build.ps1
+build.local.txt

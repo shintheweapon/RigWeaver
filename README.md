@@ -34,8 +34,7 @@ ig_weaver-<version>.zip`.
 
 Build:
 
-- `build.ps1` runs Blender's extension build on `src` and writes `dist
-ig_weaver-<version>.zip`, then checks the zip's layout. Pass `-Blender "<path to blender.exe>"` when Blender is elsewhere.
+- `build.ps1` runs Blender's extension build on `src` and writes `dist/rig_weaver-<version>.zip`, then checks the zip's layout. It needs the path to your blender.exe: pass it with `-Blender "<path to blender.exe>"`, or put it on the first line of `build.local.txt` next to `build.ps1` (git-ignored, so the path stays on your machine).
 
 ### 3. Main Workflows
 
@@ -303,8 +302,7 @@ ig_weaver-<version>.zip`。
 
 构建：
 
-- `build.ps1` 对 `src` 运行 Blender 的扩展构建，生成 `dist
-ig_weaver-<version>.zip`，并检查 zip 的结构。Blender 不在默认位置时，用 `-Blender "<blender.exe 的路径>"` 指定。
+- `build.ps1` 对 `src` 运行 Blender 的扩展构建，生成 `dist/rig_weaver-<version>.zip`，并检查 zip 的结构。需要 blender.exe 的路径：用 `-Blender "<blender.exe 的路径>"` 指定，或写在 `build.ps1` 旁 `build.local.txt` 的第一行（该文件被 git 忽略，路径只留在你的电脑上）。
 
 ### 3. 核心流程
 
